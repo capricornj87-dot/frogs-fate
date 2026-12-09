@@ -53,7 +53,7 @@ def main():
     status={"source":"build-generated audio","scores":{},"croak":None}
     with tempfile.TemporaryDirectory() as temp:
         tmp=Path(temp)
-        soundfont=Path("/usr/share/sounds/sf2/FluidR3_GM.sf2")
+        soundfont=next(iter(Path("/usr/share/sounds").rglob("FluidR3_GM.sf2")),Path("/usr/share/sounds/sf2/FluidR3_GM.sf2"))
         if soundfont.exists() and shutil.which("fluidsynth") and shutil.which("ffmpeg"):
             copyright=Path("/usr/share/doc/fluid-soundfont-gm/copyright")
             if copyright.exists(): shutil.copyfile(copyright,OUT/"soundfont-license.txt")
@@ -77,7 +77,7 @@ def main():
             window=int(.58*rate);stride=int(.05*rate)
             if len(samples)<window: raise ValueError("recording too short")
             start=max(range(0,len(samples)-window+1,stride),key=lambda p:sum(int(x)*int(x) for x in samples[p:p+window:8]))
-            run("ffmpeg","-v","error","-y","-ss",str(start/rate),"-i",str(mono),"-t",".58","-af","highpass=f=70,lowpass=f=4200,dynaudnorm=f=100:g=5,afade=t=in:d=0.025,afade=t=out:st=0.49:d=0.09","-c:a","libvorbis","-q:a","5",str(out))
+            run("ffmpeg","-v","error","-y","-ss",str(start/rate),"-i",str(mono),"-t","0.58","-af","highpass=f=70,lowpass=f=4200,dynaudnorm=f=100:g=5,afade=t=in:d=0.025,afade=t=out:st=0.49:d=0.09","-c:a","libvorbis","-q:a","5",str(out))
             status["croak"]={"sha256":hashfile(out),"source_sha256":hashfile(source),"start":start/rate,"source":SOURCE,"license":"CC0 1.0","author":"Navydad3","kind":"edited field recording"}
         except Exception as e:
             (OUT/"croak.ogg").unlink(missing_ok=True);print(f"recording fallback: {e}")

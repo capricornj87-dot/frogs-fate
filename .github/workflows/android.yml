@@ -32,10 +32,12 @@ jobs:
       - name: Produce licensed recorded and sample-based audio
         shell: bash
         run: |
-          if ! command -v fluidsynth >/dev/null || [ ! -f /usr/share/sounds/sf2/FluidR3_GM.sf2 ]; then
-            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends fluidsynth fluid-soundfont-gm || true
+          if ! command -v ffmpeg >/dev/null || ! command -v fluidsynth >/dev/null || ! /usr/bin/python3 -c 'import cv2,PIL' >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends fluidsynth fluid-soundfont-gm ffmpeg python3-opencv python3-pil || true
           fi
           python3 tools/produce_audio.py
+          /usr/bin/python3 tools/refine_sprite.py
+          python3 -c 'import json; d=json.load(open("app/src/main/assets/audio/manifest.json")); assert len(d["scores"]) == 11 and d["croak"], d'
       - run: bash tests/run.sh
       - run: gradle --no-daemon :app:assembleDebug
       - uses: actions/upload-artifact@v4
@@ -47,4 +49,11 @@ jobs:
         with:
           name: frogs-fate-audio-verification
           path: app/src/main/assets/audio/manifest.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frogs-fate-motion-verification
+          path: |
+            app/src/main/assets/royal/frog_hop_smooth.webp
+            app/src/main/assets/royal/motion-manifest.json
           if-no-files-found: error
