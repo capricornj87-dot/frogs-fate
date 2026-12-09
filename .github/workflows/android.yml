@@ -22,6 +22,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Verify and unpack original reference artwork
+        run: |
+          echo 'ad50998d587f353eb2b11f7c021a87e7ebadbe854065e0856b59824cecc51566  royal-art.zip' | sha256sum -c -
+          unzip -t royal-art.zip
+          mkdir -p app/src/main/assets
+          unzip -o royal-art.zip -d app/src/main/assets
+          test -f app/src/main/assets/royal/frog_hop_frames.webp
       - run: bash tests/run.sh
       - run: gradle --no-daemon :app:assembleDebug
       - uses: actions/upload-artifact@v4

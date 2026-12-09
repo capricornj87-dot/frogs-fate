@@ -1,12 +1,8 @@
-# 운명의 도약 · FROG'S FATE
-v0.2.0 — offline Android board game. All chips are free, non-redeemable virtual game points. No account, network, purchases or cash-out.
-
-- Single: independent persistent ledger, resumes until player bankruptcy or frog unable to pay.
-- Multi: 2–4 local players, sequential turns, explicit start after all finish; new game resets multi only.
-- Common defaults: 10,000C per player, 11×11, 16–20 hops, 1 s per hop, stay 20%.
-- Exact finite-state distribution by dynamic programming; payout includes stake, rounded down to 2 decimal places. Single margin 4%, multi 6%. Frog initial bankroll 20× single / 12× combined multi stakes. These are proposed gameplay defaults, not empirically optimized.
-- Accept bets only when every possible outcome can be fully paid. Optional liability cap (default 3%/8%) is relaxed for a minimum 1C bet if needed; never above available assets. No mid-round odds or outcome changes.
-- Explicit tile stacks, player colors, undo/withdraw current turn, frog eating animation and payout animation. Original SVG source and Android vector equivalents; illustrative concept art is not a pixel-exact UI asset.
-- Single/multi settings apply to next new session, common animation speed applies immediately. Save each accepted state using AtomicFile; no old v0.1.0 migration because the economic rules differ.
-- Build: JDK 17, Gradle 8.9, SDK 35. Run bash tests/run.sh then gradle :app:assembleDebug. Android Actions artifact frogs-fate-debug-apk.
-- Actual Android build and device visual acceptance must be checked separately. No claim of tested frame rate or completed APK until CI passes.
+# 운명의 도약 v0.3.0 — approved artwork renewal
+Free local virtual-point game. No payments, accounts, network, cash or rewards.
+- Actual approved reference artwork is stored in royal-art.zip (41 independent files). Home/headers, buttons, avatars, tiles, chip faces, footer ornaments are raster assets extracted from the approved reference. SVG/vector settings and action resources remain for functional controls; reference illustration is intentionally not reduced to flat SVG.
+- Main gameplay board and balances are live views, not screenshots. All tap locations, selected chips, turns, outcomes, ledger and assets remain dynamic. Tile motifs are decorative.
+- Frog: hand-separated illustrated head, torso, cape, forelegs and hindlegs, 16 distinct joint-rotated poses packed into a 4×4 sprite sheet; runtime selects anticipation, push-off, flight, landing and recovery poses with smooth parabolic translation, shadow and optional trail. Hesitation runs a short pose sequence before the actual hop. No whole-character repeated squash/scale.
+- Full themed settings screen with cream panels, live plus/minus and direct numeric fields, real switches, defaults restore and save. Active rules snapshot remains unchanged; next new game uses new defaults. Fixed 11×11 and 2–4 multi are preserved rather than presenting unsupported board sizes or five/six players shown in concept mockup. Autosave always on; explicit modal for changing session count retained.
+- Single/multi existing v2 ledger files and Game.java remain unchanged. Existing debug signing/install behavior depends on CI key.
+- Build: JDK17/SDK35/Gradle8.9; bash tests/run.sh; gradle :app:assembleDebug. CI validates archive hash, extracts actual images, runs engine tests, builds APK. Device UI/animation acceptance not yet performed.
