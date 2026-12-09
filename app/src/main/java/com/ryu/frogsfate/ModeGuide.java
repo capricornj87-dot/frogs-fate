@@ -22,6 +22,6 @@ final class ModeGuide {
   for(int i=0;i<NAMES.length;i++){final int k=i;RoyalUI.add(l,RoyalUI.button(host,NAMES[i]+"\n"+SHORT[i],i<3?RoyalUI.BLUE:RoyalUI.GREEN,()->{d.dismiss();detail(host,k,()->index(host));}));}
   RoyalUI.add(l,RoyalUI.button(host,"닫기",RoyalUI.NEUTRAL,d::dismiss));}
  static void select(Activity host,String title,int[] ids,java.util.function.IntConsumer start){LinearLayout l=RoyalUI.column(host);Dialog d=RoyalUI.panel(host,title,l);
-  for(int i:ids){final int k=i;RoyalUI.add(l,RoyalUI.button(host,NAMES[i]+"\n"+SHORT[i]+"\n"+PLAY[i],i<3?RoyalUI.BLUE:RoyalUI.GREEN,()->{d.dismiss();start.accept(k);}));if(i<3)RoyalUI.add(l,RoyalUI.button(host,"ⓘ "+NAMES[i]+" 게임 방법",RoyalUI.NEUTRAL,()->{d.dismiss();detail(host,k,()->select(host,title,ids,start));}));}
+  for(int i:ids){final int k=i;RoyalUI.add(l,RoyalUI.button(host,NAMES[i]+"\n"+SHORT[i],i<3?RoyalUI.BLUE:RoyalUI.GREEN,()->{d.dismiss();start.accept(k);}));}
   RoyalUI.add(l,RoyalUI.button(host,"취소",RoyalUI.NEUTRAL,d::dismiss));}
 }

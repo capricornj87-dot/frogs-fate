@@ -56,7 +56,7 @@ public final class MainActivity extends Activity {
   homeButton("게임 방법",RoyalUI.GREEN,()->help());
   homeButton("제작 및 음원 정보",RoyalUI.GREEN,()->audioCredits());
   TextView ornament=label("━━  ◆  ━━",18);ornament.setTextColor(GOLD);add(root,ornament);
-  TextView ver=label("v0.6.0  ·  무료 가상 칩 / 현금 가치 없음",11);root.addView(ver);syncMusic();
+  TextView ver=label("v0.6.1  ·  무료 가상 칩 / 현금 가치 없음",11);root.addView(ver);syncMusic();
  }
  void homeButton(String title,int color,Runnable action){Button b=btn(title,color,action);b.setTextSize(18);b.setMinHeight(dp(54));b.setMinimumHeight(dp(54));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(dp(24),dp(4),dp(24),dp(4));root.addView(b,p);}
  void audioCredits(){LinearLayout l=column();String s="원본 일러스트 및 자체 작곡 · FROG'S FATE";try(InputStream in=getAssets().open("audio/credits.txt")){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];for(int n;(n=in.read(b))!=-1;)out.write(b,0,n);s+="\n\n"+out.toString("UTF-8");}catch(Exception ignored){}add(l,label(s,13));Dialog d=panel("제작 및 음원 정보",l);add(l,btn("닫기",0xff24594a,d::dismiss));}
@@ -86,7 +86,7 @@ public final class MainActivity extends Activity {
  long duration(){return speed()+(fake()?speed()*45/100:0);}
  void startTicker(){handler.removeCallbacks(ticker);if(resumed)handler.post(ticker);}
  void renderGame(){base();root.setPadding(dp(5),0,dp(5),dp(5));artHeader(single?"single_header":"multi_header",()->home(),()->settings(single?"s_":"m_"));if(g.mode()!=Game.Mode.CLASSIC)add(root,label(modeName(),14));if(g.mode()==Game.Mode.HIDDEN&&g.path==null)add(root,label("등장 전 참고 배율 · 최대 500배 · 불가능한 선택은 환급",12));
-  add(root,btn("ⓘ 현재 모드 게임 방법",RoyalUI.NEUTRAL,()->ModeGuide.detail(this,g.mode().ordinal(),null)));
+  add(root,btn("게임 규칙",RoyalUI.NEUTRAL,()->ModeGuide.detail(this,g.mode().ordinal(),null)));
   players=new LinearLayout(this);players.setOrientation(1);add(root,players);status=label("",12);status.setBackground(frame(0xff104637));add(root,status);
   turn=label("",15);turn.setBackground(frame(0xff205a92));add(root,turn);board=new Board(this);root.addView(board,new LinearLayout.LayoutParams(-1,-2));syncMusic();
   info=label("",12);info.setBackground(frame(0xff124637));add(root,info);

@@ -1,4 +1,4 @@
-# 운명의 도약 v0.6.0 — arena rules rebuild
+# 운명의 도약 v0.6.1 — unified mode selection
 Free local virtual-point game. No payments, accounts, network, cash or rewards.
 - Actual approved reference artwork is stored in royal-art.zip (41 independent files). Home/headers, buttons, avatars, tiles, chip faces, footer ornaments are raster assets extracted from the approved reference. SVG/vector settings and action resources remain for functional controls; reference illustration is intentionally not reduced to flat SVG.
 - Main gameplay board and balances are live views, not screenshots. All tap locations, selected chips, turns, outcomes, ledger and assets remain dynamic. Tile motifs are decorative.
@@ -29,3 +29,7 @@ Free local virtual-point game. No payments, accounts, network, cash or rewards.
 - Variable: 2–3 hops, directional weights change after 1–2 hops; display normalized next-hop probabilities.
 - Footprint: 60 simultaneous half-second hops, colored tile overwrite, collision bounce, four-neighbor component scoring (size minus one). Background pauses. Reports retain signed score deltas and show final colors and replay. Old saves keep original rules and series scoring.
 - Arena mode selection no longer duplicates help buttons; in-game and main help retained. v0.5.8 artwork/audio and classic modes unchanged.
+
+## v0.6.1
+- All mode selectors (single, multiplayer, arena) now show only name and short description. No duplicate per-mode help buttons or participant labels in selection dialogs.
+- All eight full rule descriptions remain available from home help and each in-game `게임 규칙` button. No engine, scoring, graphics, audio, or save-format changes from v0.6.0.
