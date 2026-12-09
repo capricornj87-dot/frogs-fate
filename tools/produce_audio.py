@@ -71,6 +71,7 @@ def main():
         try:
             source=tmp/"frog.wav";mono=tmp/"mono.wav";out=OUT/"croak.ogg"
             run("curl","--fail","--location","--retry","2","--max-time","40","-A","FrogsFateAssetBuild/1.0 (public game asset attribution)","-o",str(source),SOURCE)
+            if hashfile(source)!="e0e5ed9c835dbe4b812f8b1e20ba4cbdc5ade90362003d2dd7be63f0e2f2887b": raise ValueError("recording checksum changed")
             run("ffmpeg","-v","error","-y","-i",str(source),"-ac","1","-ar","44100","-c:a","pcm_s16le",str(mono))
             with wave.open(str(mono),"rb") as wf:
                 samples=array.array("h",wf.readframes(wf.getnframes()));rate=wf.getframerate()
