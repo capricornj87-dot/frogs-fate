@@ -1,4 +1,4 @@
-# 운명의 도약 v0.6.2 — creator credits
+# 운명의 도약 v0.6.3 — creator title bubble
 Free local virtual-point game. No payments, accounts, network, cash or rewards.
 - Actual approved reference artwork is stored in royal-art.zip (41 independent files). Home/headers, buttons, avatars, tiles, chip faces, footer ornaments are raster assets extracted from the approved reference. SVG/vector settings and action resources remain for functional controls; reference illustration is intentionally not reduced to flat SVG.
 - Main gameplay board and balances are live views, not screenshots. All tap locations, selected chips, turns, outcomes, ledger and assets remain dynamic. Tile motifs are decorative.
@@ -36,3 +36,6 @@ Free local virtual-point game. No payments, accounts, network, cash or rewards.
 
 ## v0.6.2
 - Creator credit: 조준영 / Instagram @krj_s, shown in 제작 및 음원 정보. Existing audio credits retained. No gameplay, graphics, audio or save changes.
+
+## v0.6.3
+- Title frog alternates accepted touch bubbles between `개굴!` and `준영 제작!`. Existing idle bubble, chip toss, animation and chatter settings retained.

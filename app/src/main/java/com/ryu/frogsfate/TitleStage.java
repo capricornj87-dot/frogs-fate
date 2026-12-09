@@ -19,13 +19,15 @@ final class TitleStage extends View {
  private final boolean enabled,chatter;
  private boolean active,ready;
  private long accumulated,started,tapAt=-100000;
+ private int tapCount;
+ private static final String[] TAP_LINES={"개굴!","준영 제작!"};
  private static final float[][] GLINTS={{431,29,15},{534,412,18},{147,583,13},{94,659,12},{789,684,19},{467,469,8},{155,734,9},{504,854,9},{315,900,10},{269,839,9},{843,186,9}};
  static final class Layer {final Bitmap bitmap;final int x,y;Layer(Bitmap b,int x,int y){bitmap=b;this.x=x;this.y=y;}}
  TitleStage(Context c,RoyalArt a,boolean motion,boolean bubbles){
   super(c);art=a;original=a.bitmap("title_scene");enabled=motion&&(Build.VERSION.SDK_INT<26||ValueAnimator.areAnimatorsEnabled());chatter=bubbles;
   if(enabled)try{load(c);ready=true;}catch(Exception ex){android.util.Log.e("TitleStage","Layer assets unavailable; static fallback",ex);layers.clear();}
   setContentDescription(enabled&&ready?"운명의 도약. 터치하면 개구리가 칩을 튕깁니다.":"운명의 도약 타이틀");
-  if(enabled&&ready){setFocusable(true);setOnClickListener(v->{long now=clock();if(now-tapAt>=1600){tapAt=now;invalidate();}});}
+  if(enabled&&ready){setFocusable(true);setOnClickListener(v->{long now=clock();if(now-tapAt>=1600){tapAt=now;tapCount++;invalidate();}});}
  }
  private void load(Context c)throws Exception{
   String folder="royal/title_layers/";
@@ -72,7 +74,7 @@ final class TitleStage extends View {
   for(int i=0;i<9;i++){float f=(float)((t*(.075+i*.004)+i*.131)%1);RoyalSkin.fill(p,0xffffdb8a);p.setAlpha((int)(90*Math.sin(Math.PI*f)));c.drawCircle((i%2==0?39:825)+(float)Math.sin(t*.9+i)*15,945*(.87f-.48f*f),2+i%3,p);p.setAlpha(255);}
   double phase=HeroRigMotion.cycle(t,12.8);
   if(chatter&&(tap&&touch>.45||!tap&&phase>7.3&&phase<9.3)){
-   String msg=tap?"개굴!":"오늘도 한 판?";p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(25);float tw=p.measureText(msg);
+   String msg=tap?TAP_LINES[(tapCount-1)&1]:"오늘도 한 판?";p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(25);float tw=p.measureText(msg);
    rect.set(700-tw/2-20,363,700+tw/2+20,410);RoyalSkin.fill(p,0xee10392e);c.drawRoundRect(rect,14,14,p);p.setColor(0xffffda84);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);c.drawRoundRect(rect,14,14,p);p.setStyle(Paint.Style.FILL);p.setTextAlign(Paint.Align.CENTER);c.drawText(msg,rect.centerX(),rect.centerY()-(p.ascent()+p.descent())/2,p);
   }
   c.restore();if(started!=0)postInvalidateDelayed(33);
