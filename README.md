@@ -1,4 +1,4 @@
-# 운명의 도약 v0.5.8 — layered title hero
+# 운명의 도약 v0.6.0 — arena rules rebuild
 Free local virtual-point game. No payments, accounts, network, cash or rewards.
 - Actual approved reference artwork is stored in royal-art.zip (41 independent files). Home/headers, buttons, avatars, tiles, chip faces, footer ornaments are raster assets extracted from the approved reference. SVG/vector settings and action resources remain for functional controls; reference illustration is intentionally not reduced to flat SVG.
 - Main gameplay board and balances are live views, not screenshots. All tap locations, selected chips, turns, outcomes, ledger and assets remain dynamic. Tile motifs are decorative.
@@ -23,3 +23,9 @@ Free local virtual-point game. No payments, accounts, network, cash or rewards.
 ## v0.5.8
 - Replaces the v0.5.7 full-poster mesh with 18 separately generated raster assets (background, 15 visible parts/foreground and two eyelids). Hierarchical motion links body, head, hat, arms, finger, chip, cape, legs and jewelry. The red chip follows a return arc; blink, glints, touch response and motion toggle remain.
 - Exact neutral pixel reconstruction checked during generation. Occluded pixels are approximated by inpainting/edge bleed; closed eyelids are derived overlays, not original PSD layers. Animated seam and visual quality require device review. Original archive, gameplay, sound, save format and eight-mode help retained. Build requires Python 3 with Pillow, NumPy and OpenCV; CI verifies packaged asset hashes.
+
+## v0.6.0
+- Territory: cancel/reselect anchors before start; exact expected visit counts from the central random walk, including neutral cells and boundaries. Score = round(100 * actual visits / expected visits).
+- Variable: 2–3 hops, directional weights change after 1–2 hops; display normalized next-hop probabilities.
+- Footprint: 60 simultaneous half-second hops, colored tile overwrite, collision bounce, four-neighbor component scoring (size minus one). Background pauses. Reports retain signed score deltas and show final colors and replay. Old saves keep original rules and series scoring.
+- Arena mode selection no longer duplicates help buttons; in-game and main help retained. v0.5.8 artwork/audio and classic modes unchanged.
