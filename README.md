@@ -1,4 +1,4 @@
-# 운명의 도약 v0.5.5 — Royal UI consistency
+# 운명의 도약 v0.5.6 — animated title and eight-mode guide
 Free local virtual-point game. No payments, accounts, network, cash or rewards.
 - Actual approved reference artwork is stored in royal-art.zip (41 independent files). Home/headers, buttons, avatars, tiles, chip faces, footer ornaments are raster assets extracted from the approved reference. SVG/vector settings and action resources remain for functional controls; reference illustration is intentionally not reduced to flat SVG.
 - Main gameplay board and balances are live views, not screenshots. All tap locations, selected chips, turns, outcomes, ledger and assets remain dynamic. Tile motifs are decorative.
@@ -12,3 +12,7 @@ Free local virtual-point game. No payments, accounts, network, cash or rewards.
 - Home uses seven live controls with equal margins; title illustration and original asset archive retained.
 - Arena participant selection, saved-game choice, name entry, rules, restart confirmation and report player filter no longer use stock gray lists.
 - No engine, scoring, saved-game format, audio or animation changes. Physical-device visual and keyboard acceptance remains required.
+
+## v0.5.6
+- TitleStage retains the approved static hero illustration and renders independent animated sprite hops, coin motion, glints, particles and occasional bubbles; tap interaction and motion toggle. Rendering pauses when hidden or unfocused. Original hero body is not independently rigged.
+- ModeGuide provides eight-mode descriptions, setup, flow, scoring and cautions from the current engines, accessible in home help, mode selection and in-game rules. No engine/save/audio changes.
