@@ -15,7 +15,7 @@ public final class MainActivity extends Activity {
  static final int GOLD=0xffe9c46b, CREAM=0xffffefcb, BG=0xff062c28;
  static final int[] COLORS={0xffb22f43,0xff2870ba,0xffd7a527,0xff7853b6};
  static final long[] DENOMS={1,5,10,50,100,500,1000};
- static final String[] LINES={"흠… 어느 쪽이지?","간다? 안 간다?","모자가 먼저 가겠군!","개굴! 잠깐만.","어이쿠, 발이 꼬였네.","이쪽? 아니, 잠깐!"};
+ static final String[] LINES={"나 잡아 봐라, 개굴!","뛴다? 안 뛴다?","모자가 먼저 가겠군!","흠, 표정들이 재밌군.","어이쿠, 발이 꼬였네.","이쪽? 아니, 잠깐!"};
  final SecureRandom rng=new SecureRandom();
  final Handler handler=new Handler(Looper.getMainLooper());
  android.content.SharedPreferences pref;
@@ -106,7 +106,7 @@ public final class MainActivity extends Activity {
    if(g.path!=null){ink(0x99f5e1a5);p.setStrokeWidth(u*.05f);for(int i=1;i<=g.shown;i++)c.drawLine(xx(g.path[i-1]),yy(g.path[i-1]),xx(g.path[i]),yy(g.path[i]),p);}
    float x=xx(landing),y=yy(landing),lift=0,sq=1,air=0,hatTilt=0,legScale=1;boolean pause=false;
    if(g.phase==Game.Phase.RUNNING&&g.shown<g.steps){float t=Math.min(1,(SystemClock.uptimeMillis()-hopStart)/(float)duration());float wind=fake()?.43f:.19f;pause=t<wind&&fake();
-     if(pause){sq=.85f+.1f*(float)Math.sin(t*34);hatTilt=5*(float)Math.sin(t*30);x+=u*.04f*(float)Math.sin(t*35);}
+     if(pause){sq=.85f+.1f*(float)Math.sin(t*34);hatTilt=5*(float)Math.sin(t*30);x+=u*.04f*(float)Math.sin(t*35);lift=u*.075f*(float)Math.pow(Math.sin(t*Math.PI/wind),2);}
      else if(t<wind){sq=1-.21f*t/wind;}
      float z=Math.max(0,Math.min(1,(t-wind)/(.88f-wind)));air=z;float ease=z*z*(3-2*z);int dest=g.path[g.shown+1];x+=(xx(dest)-xx(landing))*ease;y+=(yy(dest)-yy(landing))*ease;lift=u*.72f*4*z*(1-z);if(dest%11!=landing%11&&z>0)facing=dest%11>landing%11?1:-1;
      if(z>0&&z<1){sq=1+.13f*(float)Math.sin(z*Math.PI);legScale=1+.24f*(float)Math.sin(z*Math.PI);hatTilt=8*(float)Math.sin(z*Math.PI);}
@@ -114,7 +114,7 @@ public final class MainActivity extends Activity {
    }
    ink(0x66000000);float shadow=u*(.34f-.13f*lift/u);c.drawOval(x-shadow,y+u*.20f-shadow*.36f,x+shadow,y+u*.20f+shadow*.36f,p);
    c.save();c.translate(x,y-lift);c.scale(facing/sq,sq);
-   int r=(int)(u*.67f);if(sprite!=null&&air>0&&air<1){ink(0xffffffff);c.rotate(-7*(float)Math.sin(air*Math.PI));c.drawBitmap(sprite,null,new RectF(-r,-r*.9f,r,r*.77f),p);}
+   int r=(int)(u*.67f);if(sprite!=null){ink(0xffffffff);c.rotate(hatTilt-7*(float)Math.sin(air*Math.PI));float shape=1+.10f*(float)Math.sin(air*Math.PI);c.scale(shape,1/shape);c.drawBitmap(sprite,null,new RectF(-r,-r*.9f,r,r*.77f),p);}
    else {legs.setBounds((int)(-r*legScale),-r,(int)(r*legScale),r);legs.draw(c);body.setBounds(-r,-r,r,r);body.draw(c);c.save();c.rotate(hatTilt,0,-r*.3f);hat.setBounds(-r,-r,r,r);hat.draw(c);c.restore();}c.restore();
    if(g.phase==Game.Phase.RUNNING&&chatter()&&(pause||(g.shown%5==2&&air<.32f))){String s=LINES[(g.shown/2)%LINES.length];bubble(c,s,x,y-lift-u*.8f,u);}
    if(g.phase==Game.Phase.FINISHED&&settleStart>0){float f=(float)Math.sin(Math.PI*elapsed);ink(0xffd87591);p.setStrokeWidth(u*.09f);p.setStrokeCap(Paint.Cap.ROUND);c.drawLine(x,y-u*.13f,x+u*.46f*f,y-u*.45f*f,p);p.setStrokeCap(Paint.Cap.BUTT);bubble(c,"개굴!",x,y-u*.9f,u);}
