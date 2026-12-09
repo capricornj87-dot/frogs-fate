@@ -22,14 +22,14 @@ public final class MainActivity extends Activity {
  Game.Mode selectedMode=Game.Mode.CLASSIC; Game lastReported; int reportedRound=-1; boolean reportedEnd=false;
  Game g; boolean single=true,resumed=false; long denom=10,hopStart,settleStart; int focus=60; float facing=1;
  LinearLayout root,players,tray; TextView status,turn,info; Board board;
- MusicLoop music; int lastCroak=-99,croakRound=-1,reportAudio=0,direction=4; byte[] exportBytes; Bitmap sprite; RoyalArt art; boolean settingsOpen=false; android.media.ToneGenerator tone;
+ MusicLoop music; int lastCroak=-99,croakRound=-1,reportAudio=0,direction=4; ExportStore exports; Bitmap sprite; RoyalArt art; boolean settingsOpen=false; android.media.ToneGenerator tone;
  final Runnable ticker=new Runnable(){public void run(){
   if(!resumed||g==null||board==null)return;
   if(g.phase==Game.Phase.RUNNING){long now=SystemClock.uptimeMillis();if(croakRound!=g.round){croakRound=g.round;lastCroak=-99;}if(pref.getBoolean("croak",true)&&g.shown-lastCroak>=3&&((chatter()&&(fake()||g.shown%5==2))||g.shown%4==1)){lastCroak=g.shown;if(pref.getBoolean("sound",true)){if(effects==null)effects=new GameAudio(MainActivity.this);effects.play(2,pref.getInt("sfxVolume",50)/100f);}}if(now-hopStart>=duration()){boolean moved=g.path[g.shown]!=g.path[g.shown+1];g.advance();if(moved)landingFeedback();if(!save()){toast("저장 실패: 진행 중지");return;}hopStart=now;if(g.phase==Game.Phase.FINISHED){settleStart=now;updateHud();}else updateHud();}board.invalidate();handler.postDelayed(this,16);}
   else if(g.phase==Game.Phase.FINISHED&&settleStart>0&&SystemClock.uptimeMillis()-settleStart<1300){board.invalidate();handler.postDelayed(this,16);}
   else if(g.phase==Game.Phase.FINISHED&&settleStart>0){settleStart=0;renderGame();}
  }};
- @Override public void onCreate(Bundle b){super.onCreate(b);pref=getSharedPreferences("settings_v2",0);art=new RoyalArt(this);sprite=BitmapFactory.decodeResource(getResources(),R.drawable.frog_hop_sprite);home();}
+ @Override public void onCreate(Bundle b){super.onCreate(b);exports=new ExportStore(this,"classic-export",740,b);pref=getSharedPreferences("settings_v2",0);art=new RoyalArt(this);sprite=BitmapFactory.decodeResource(getResources(),R.drawable.frog_hop_sprite);home();}
  @Override protected void onResume(){super.onResume();resumed=true;syncMusic();if(g!=null&&board!=null&&g.phase==Game.Phase.RUNNING){hopStart=SystemClock.uptimeMillis();startTicker();}else if(g!=null&&board!=null&&settleStart>0)startTicker();}
  @Override protected void onPause(){resumed=false;if(music!=null)music.pause();if(effects!=null)effects.stopAll();handler.removeCallbacks(ticker);if(g!=null)save();super.onPause();}
  int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
@@ -47,7 +47,7 @@ public final class MainActivity extends Activity {
  void syncMusic(){if(!resumed)return;if(!pref.getBoolean("music",true)){if(music!=null)music.pause();return;}if(music==null)music=new MusicLoop(this);music.scene(reportAudio>0?SceneScore.REPORT:settingsOpen?SceneScore.SETTINGS:board==null?SceneScore.HOME:g.mode()==Game.Mode.CLOSEST?SceneScore.CLOSEST:g.mode()==Game.Mode.HIDDEN?SceneScore.HIDDEN:SceneScore.CLASSIC);music.volume(pref.getInt("musicVolume",50)/100f);music.play();}
  void home(){if(g!=null&&!save()){toast("저장 실패");return;}g=null;settleStart=0;base();root.setPadding(0,0,0,0);root.setGravity(Gravity.CENTER_VERTICAL);
   artStrip("title_scene",null,null);artStrip("title_single","1인플레이",()->chooseMode(true));artStrip("title_multi","다인전",()->chooseMode(false));artStrip("title_settings","환경설정",()->settings("common"));add(root,btn("추가 게임 · 개구리 대전",0xff986719,()->extraModes()));add(root,btn("경기 기록 · 리포트",0xff24594a,()->historyBrowser()));add(root,btn("게임 방법",0xff24594a,()->help()));add(root,btn("제작 및 음원 정보",0xff24594a,()->audioCredits()));TextView ornament=label("━━  ◆  ━━",18);ornament.setTextColor(GOLD);add(root,ornament);
-  TextView ver=label("v0.5.3  ·  무료 가상 칩 / 현금 가치 없음",11);root.addView(ver);syncMusic();
+  TextView ver=label("v0.5.4  ·  무료 가상 칩 / 현금 가치 없음",11);root.addView(ver);syncMusic();
  }
  void audioCredits(){LinearLayout l=column();String s="원본 일러스트 및 자체 작곡 · FROG'S FATE";try(InputStream in=getAssets().open("audio/credits.txt")){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];for(int n;(n=in.read(b))!=-1;)out.write(b,0,n);s+="\n\n"+out.toString("UTF-8");}catch(Exception ignored){}add(l,label(s,13));Dialog d=panel("제작 및 음원 정보",l);add(l,btn("닫기",0xff24594a,d::dismiss));}
  void extraModes(){menu("추가 게임",ArenaActivity.LABEL,i->{Intent intent=new Intent(this,ArenaActivity.class);intent.putExtra("mode",i);startActivity(intent);},null);}
@@ -119,8 +119,9 @@ public final class MainActivity extends Activity {
  }
  void historyBrowser(){menu("경기 기록",new String[]{"기존 게임 리포트","추가 게임 리포트"},i->{if(i==0)new ReportUI(this,null).browse();else{Intent intent=new Intent(this,ArenaActivity.class);intent.putExtra("history",true);startActivity(intent);}},null);}
  void help(){LinearLayout l=column();add(l,label("클래식: 최종 착지 타일에 선택한 칩을 정산합니다. 타일 색은 배율 구간을 나타냅니다. 다인전은 한 타일을 한 사람만 소유합니다.\n\n운명의 한 점: 동일 참가액으로 타일 하나씩 선택합니다. 최종 착지점과 직선거리가 가장 가까운 사람이 공동 상금을 받습니다. 공동 1위는 분배합니다.\n\n운명의 등장: 선택 잠금 후 개구리의 출발 위치가 결정됩니다. 참고 배율은 확정값이 아닙니다. 최대 500배, 도착 불가 타일은 환급합니다.\n\n모든 칩은 무료 가상 칩이며 현금 가치가 없습니다.",15));Dialog d=panel("게임 방법",l);add(l,btn("닫기",0xff24594a,()->d.dismiss()));}
- void exportFile(String name,String mime,byte[] bytes){if(exportBytes!=null){toast("진행 중인 저장을 먼저 완료하세요.");return;}exportBytes=bytes;try{Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(mime);i.putExtra(Intent.EXTRA_TITLE,name);startActivityForResult(i,740);}catch(Exception ex){exportBytes=null;toast("파일 저장 앱을 열 수 없습니다.");}}
- @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req!=740)return;byte[] bytes=exportBytes;exportBytes=null;if(result!=RESULT_OK||data==null||data.getData()==null||bytes==null)return;try(OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException();out.write(bytes);toast("파일 저장 완료");}catch(Exception e){toast("파일 저장 실패");}}
+ void exportFile(String name,String mime,byte[] bytes){if(!exports.begin(name,mime,bytes))toast("진행 중인 저장이 있거나 저장 앱 실행 실패");}
+ @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);exports.state(b);}
+ @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);int status=exports.finish(req,result,data);if(status>=0)toast(status==1?"파일 저장 완료":"파일 저장 실패");}
  void settings(String k){if(g!=null&&g.phase==Game.Phase.RUNNING){toast("도약이 끝난 뒤 설정할 수 있습니다.");return;}settingsPage(k,false);}
  void closeSettings(){if(g==null)home();else renderGame();}
  LinearLayout section(String title,int color){TextView h=label(title,17);h.setBackground(frame(color));add(root,h);LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setPadding(dp(9),dp(6),dp(9),dp(6));panel.setBackground(new RoyalArt.Parchment());add(root,panel);return panel;}
