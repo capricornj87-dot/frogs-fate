@@ -10,6 +10,9 @@ public class GameTest {
   for(int n=1;n<=4;n++){String[] names=new String[n];Arrays.fill(names,"P");Game.Rules rules=new Game.Rules();rules.cap=100;Game g=new Game(names,rules,r);
    for(int k=0;k<200&&g.phase!=Game.Phase.ENDED;k++){ck(g.wealth()==g.totalInitial);while(g.phase==Game.Phase.BETTING){int t=Game.CENTER; if(g.place(t,1)){ck(g.undo());ck(g.place(t,1));}for(int j=0;j<8;j++)g.place(r.nextInt(121),1+r.nextInt(20));g.finishTurn();}if(!g.start(r)){g.reopen();break;}ByteArrayOutputStream b=new ByteArrayOutputStream();new ObjectOutputStream(b).writeObject(g);Game restored=(Game)new ObjectInputStream(new ByteArrayInputStream(b.toByteArray())).readObject();ck(Arrays.equals(g.path,restored.path));g=restored;while(g.phase==Game.Phase.RUNNING)g.advance();ck(g.wealth()==g.totalInitial);ck(g.frog>=0);ck(g.history.size()==k+1);long w=g.wealth();g.advance();ck(g.wealth()==w);g.next(r);}
   }
+  Game.Rules rr=new Game.Rules();rr.cap=100;
+  Game pvp=new Game(new String[]{"A","B"},rr,r,Game.Mode.CLOSEST);ck(pvp.place(60,pvp.entry()));pvp.finishTurn();ck(!pvp.place(60,pvp.entry()));ck(pvp.place(61,pvp.entry()));pvp.finishTurn();ck(pvp.start(r));while(pvp.phase==Game.Phase.RUNNING)pvp.advance();ck(pvp.wealth()==pvp.totalInitial);ck(pvp.frog==0);ck(pvp.players[0].payout+pvp.players[1].payout==2*pvp.entry());
+  for(int i=0;i<30;i++){Game hidden=new Game(new String[]{"A","B"},rr,r,Game.Mode.HIDDEN);ck(hidden.place(60,1));hidden.finishTurn();ck(!hidden.place(60,1));ck(hidden.place(0,1));hidden.finishTurn();ck(hidden.start(r));ck(Math.abs(Arrays.stream(hidden.probs).sum()-1)<1e-12);while(hidden.phase==Game.Phase.RUNNING)hidden.advance();ck(hidden.wealth()==hidden.totalInitial);ck(hidden.frog>=0);}
   System.out.println("PASS: "+checks+" assertions");
  }
 }
