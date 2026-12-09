@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.ryu.frogsfate'
  compileSdk 35
- defaultConfig { applicationId 'com.ryu.frogsfate'; minSdk 23; targetSdk 35; versionCode 5; versionName '0.4.0' }
+ defaultConfig { applicationId 'com.ryu.frogsfate'; minSdk 23; targetSdk 35; versionCode 6; versionName '0.4.1' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 
@@ -11,4 +11,11 @@ tasks.register('unpackRoyalArt', Copy) {
     from zipTree(rootProject.file('royal-art.zip'))
     into file('src/main/assets')
 }
-tasks.named('preBuild').configure { dependsOn tasks.named('unpackRoyalArt') }
+android.sourceSets.main.res.srcDir(layout.buildDirectory.dir('generated/fateIcon'))
+tasks.register('generateFateIcon', Copy) {
+    dependsOn tasks.named('unpackRoyalArt')
+    from('src/main/assets/royal/frog_avatar.webp')
+    into(layout.buildDirectory.dir('generated/fateIcon/drawable-nodpi'))
+    rename { 'fate_launcher_art.webp' }
+}
+tasks.named('preBuild').configure { dependsOn tasks.named('generateFateIcon') }
