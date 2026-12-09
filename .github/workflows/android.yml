@@ -40,6 +40,27 @@ jobs:
           python3 -c 'import json; d=json.load(open("app/src/main/assets/audio/manifest.json")); assert len(d["scores"]) == 11 and d["croak"], d'
       - run: bash tests/run.sh
       - run: gradle --no-daemon :app:assembleDebug
+        env:
+          TITLE_PYTHON: /usr/bin/python3
+      - name: Verify title layers in APK
+        run: |
+          /usr/bin/python3 - <<'PY'
+          import zipfile,json,hashlib
+          with zipfile.ZipFile('app/build/outputs/apk/debug/app-debug.apk') as z:
+              root='assets/royal/title_layers/'
+              m=json.loads(z.read(root+'manifest.json'))
+              assert m['neutral_exact'] and len(m['layers'])==18
+              for n,r in m['layers'].items():
+                  assert hashlib.sha256(z.read(root+n+'.png')).hexdigest()==r['sha256'], n
+              print('APK title layers verified:',len(m['layers']))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frogs-fate-title-rig-verification
+          path: |
+            build/title-rig-qa/
+            app/src/main/assets/royal/title_layers/manifest.json
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: frogs-fate-debug-apk

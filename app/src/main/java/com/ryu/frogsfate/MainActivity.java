@@ -56,7 +56,7 @@ public final class MainActivity extends Activity {
   homeButton("게임 방법",RoyalUI.GREEN,()->help());
   homeButton("제작 및 음원 정보",RoyalUI.GREEN,()->audioCredits());
   TextView ornament=label("━━  ◆  ━━",18);ornament.setTextColor(GOLD);add(root,ornament);
-  TextView ver=label("v0.5.7  ·  무료 가상 칩 / 현금 가치 없음",11);root.addView(ver);syncMusic();
+  TextView ver=label("v0.5.8  ·  무료 가상 칩 / 현금 가치 없음",11);root.addView(ver);syncMusic();
  }
  void homeButton(String title,int color,Runnable action){Button b=btn(title,color,action);b.setTextSize(18);b.setMinHeight(dp(54));b.setMinimumHeight(dp(54));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(dp(24),dp(4),dp(24),dp(4));root.addView(b,p);}
  void audioCredits(){LinearLayout l=column();String s="원본 일러스트 및 자체 작곡 · FROG'S FATE";try(InputStream in=getAssets().open("audio/credits.txt")){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];for(int n;(n=in.read(b))!=-1;)out.write(b,0,n);s+="\n\n"+out.toString("UTF-8");}catch(Exception ignored){}add(l,label(s,13));Dialog d=panel("제작 및 음원 정보",l);add(l,btn("닫기",0xff24594a,d::dismiss));}

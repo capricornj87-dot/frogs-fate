@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.ryu.frogsfate'
  compileSdk 35
- defaultConfig { applicationId 'com.ryu.frogsfate'; minSdk 23; targetSdk 35; versionCode 15; versionName '0.5.7' }
+ defaultConfig { applicationId 'com.ryu.frogsfate'; minSdk 23; targetSdk 35; versionCode 16; versionName '0.5.8' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 
@@ -19,3 +19,14 @@ tasks.register('generateFateIcon', Copy) {
     rename { 'fate_launcher_art.webp' }
 }
 tasks.named('preBuild').configure { dependsOn tasks.named('generateFateIcon') }
+
+// The layered title is generated from the immutable approved archive.
+tasks.register('generateTitleRig', Exec) {
+    dependsOn tasks.named('unpackRoyalArt')
+    workingDir rootProject.projectDir
+    commandLine (System.getenv('TITLE_PYTHON') ?: 'python3'), 'tools/build_title_layers.py'
+    inputs.file(rootProject.file('royal-art.zip'))
+    inputs.file(rootProject.file('tools/build_title_layers.py'))
+    outputs.dir(file('src/main/assets/royal/title_layers'))
+}
+tasks.named('preBuild').configure { dependsOn tasks.named('generateTitleRig') }
