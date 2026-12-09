@@ -56,7 +56,7 @@ public final class MainActivity extends Activity {
   homeButton("게임 방법",RoyalUI.GREEN,()->help());
   homeButton("제작 및 음원 정보",RoyalUI.GREEN,()->audioCredits());
   TextView ornament=label("━━  ◆  ━━",18);ornament.setTextColor(GOLD);add(root,ornament);
-  TextView ver=label("v0.6.3  ·  무료 가상 칩 / 현금 가치 없음",11);root.addView(ver);syncMusic();
+  TextView ver=label("v0.6.4  ·  무료 가상 칩 / 현금 가치 없음",11);root.addView(ver);syncMusic();
  }
  void homeButton(String title,int color,Runnable action){Button b=btn(title,color,action);b.setTextSize(18);b.setMinHeight(dp(54));b.setMinimumHeight(dp(54));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(dp(24),dp(4),dp(24),dp(4));root.addView(b,p);}
  void audioCredits(){LinearLayout l=column();TextView creator=label("제작 · 조준영",20);creator.setTextColor(GOLD);add(l,creator);add(l,label("Instagram @krj_s",15));String s="원본 일러스트 및 자체 작곡 · FROG'S FATE";try(InputStream in=getAssets().open("audio/credits.txt")){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];for(int n;(n=in.read(b))!=-1;)out.write(b,0,n);s+="\n\n"+out.toString("UTF-8");}catch(Exception ignored){}add(l,label(s,13));Dialog d=panel("제작 및 음원 정보",l);add(l,btn("닫기",0xff24594a,d::dismiss));}
@@ -86,7 +86,7 @@ public final class MainActivity extends Activity {
  long duration(){return speed()+(fake()?speed()*45/100:0);}
  void startTicker(){handler.removeCallbacks(ticker);if(resumed)handler.post(ticker);}
  void renderGame(){base();root.setPadding(dp(5),0,dp(5),dp(5));artHeader(single?"single_header":"multi_header",()->home(),()->settings(single?"s_":"m_"));if(g.mode()!=Game.Mode.CLASSIC)add(root,label(modeName(),14));if(g.mode()==Game.Mode.HIDDEN&&g.path==null)add(root,label("등장 전 참고 배율 · 최대 500배 · 불가능한 선택은 환급",12));
-  add(root,btn("게임 규칙",RoyalUI.NEUTRAL,()->ModeGuide.detail(this,g.mode().ordinal(),null)));
+  LinearLayout boardTools=row();boardTools.addView(btn("게임 규칙",RoyalUI.NEUTRAL,()->ModeGuide.detail(this,g.mode().ordinal(),null)),new LinearLayout.LayoutParams(0,-2,1));boardTools.addView(btn("보드 확대 초기화",RoyalUI.NEUTRAL,()->{if(board!=null)board.resetZoom();}),new LinearLayout.LayoutParams(0,-2,1));add(root,boardTools);
   players=new LinearLayout(this);players.setOrientation(1);add(root,players);status=label("",12);status.setBackground(frame(0xff104637));add(root,status);
   turn=label("",15);turn.setBackground(frame(0xff205a92));add(root,turn);board=new Board(this);root.addView(board,new LinearLayout.LayoutParams(-1,-2));syncMusic();
   info=label("",12);info.setBackground(frame(0xff124637));add(root,info);
@@ -171,17 +171,17 @@ public final class MainActivity extends Activity {
  ChipButton(Context c,long v,boolean sel,Runnable action){super(c);value=v;setOnClickListener(w->action.run());setContentDescription(v+" C 칩");}
  @Override protected void onDraw(Canvas c){float r=Math.min(getWidth(),getHeight())*.43f;art.drawChip(c,paint,getWidth()/2f,getHeight()/2f,r,value,value==denom);}
  }
-  final class Board extends View {
+  final class Board extends ZoomBoardView {
   long chipTime;int chipTile=-1;final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);final Drawable body=getDrawable(R.drawable.frog_body),hat=getDrawable(R.drawable.frog_hat),legs=getDrawable(R.drawable.frog_legs);
-  Board(Context c){super(c);setContentDescription("11×11 경기장. 칩 선택 후 타일 터치");}
+  Board(Context c){super(c);setContentDescription("11×11 경기장. 타일 터치로 선택. 두 손가락 확대, 확대 후 드래그.");}
   @Override protected void onMeasure(int w,int h){int a=MeasureSpec.getSize(w);setMeasuredDimension(a,a);}
   float inset(){return dp(20);}float unit(){return (getWidth()-2*inset())/11f;}float xx(int t){return inset()+(t%11+.5f)*unit();}float yy(int t){return inset()+(t/11+.5f)*unit();}
-  @Override public boolean onTouchEvent(android.view.MotionEvent e){if(e.getAction()!=MotionEvent.ACTION_UP)return true;if(g.phase!=Game.Phase.BETTING&&g.phase!=Game.Phase.REVEALED)return true;int x=(int)Math.floor((e.getX()-inset())/unit()),y=(int)Math.floor((e.getY()-inset())/unit());if(x<0||x>=11||y<0||y>=11)return true;focus=y*11+x;if(g.phase==Game.Phase.REVEALED){updateHud();invalidate();return true;}if(!g.place(focus,denom))toast(g.owner(focus)>=0&&g.owner(focus)!=g.turn?"다른 플레이어가 선택한 타일입니다.":"선택 조건 또는 지급 한도를 확인하세요.");else {chipTile=focus;chipTime=SystemClock.uptimeMillis();postInvalidateOnAnimation();if(pref.getBoolean("vibrate",true))performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);if(pref.getBoolean("sound",true))playCue(android.media.ToneGenerator.TONE_PROP_ACK,55);}changed();performClick();return true;}
+  @Override protected boolean onBoardTap(float boardX,float boardY){if(g.phase!=Game.Phase.BETTING&&g.phase!=Game.Phase.REVEALED)return true;int x=(int)Math.floor((boardX-inset())/unit()),y=(int)Math.floor((boardY-inset())/unit());if(x<0||x>=11||y<0||y>=11)return true;focus=y*11+x;if(g.phase==Game.Phase.REVEALED){updateHud();invalidate();return true;}if(!g.place(focus,denom))toast(g.owner(focus)>=0&&g.owner(focus)!=g.turn?"다른 플레이어가 선택한 타일입니다.":"선택 조건 또는 지급 한도를 확인하세요.");else {chipTile=focus;chipTime=SystemClock.uptimeMillis();postInvalidateOnAnimation();if(pref.getBoolean("vibrate",true))performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);if(pref.getBoolean("sound",true))playCue(android.media.ToneGenerator.TONE_PROP_ACK,55);}changed();performClick();return true;}
   @Override public boolean performClick(){return super.performClick();}
   void ink(int color){p.setColor(color);p.setStyle(Paint.Style.FILL);p.setShader(null);}
   void text(Canvas c,String s,float x,float y,float size,int color){ink(color);p.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));p.setTextAlign(Paint.Align.CENTER);p.setTextSize(size);c.drawText(s,x,y,p);}
   void stack(Canvas c,float x,float y,float u,int color,int count,long amount,int id,float alpha){float r=u*.29f;art.drawStack(c,p,x,y,r,id,count,alpha);text(c,amount>=1000?String.format(Locale.US,"%.1fk",amount/1000.0):Long.toString(amount),x,y+r*.55f,u*(g.players.length==1?.19f:.14f),CREAM);}
-   @Override protected void onDraw(Canvas c){super.onDraw(c);float u=unit();RoyalSkin.boardFrame(c,p,getWidth(),getHeight(),inset());for(int i=0;i<11;i++){float a=inset()+(i+.5f)*u;art.coord(c,p,Integer.toString(i+1),a,inset()*.51f,u,true);art.coord(c,p,Integer.toString(i+1),inset()*.50f,a,u,false);art.coord(c,p,Integer.toString(i+1),a,getHeight()-inset()*.48f,u,true);art.coord(c,p,Integer.toString(i+1),getWidth()-inset()*.48f,a,u,false);}
+   @Override protected void drawBoard(Canvas c){float u=unit();RoyalSkin.boardFrame(c,p,getWidth(),getHeight(),inset());for(int i=0;i<11;i++){float a=inset()+(i+.5f)*u;art.coord(c,p,Integer.toString(i+1),a,inset()*.51f,u,true);art.coord(c,p,Integer.toString(i+1),inset()*.50f,a,u,false);art.coord(c,p,Integer.toString(i+1),a,getHeight()-inset()*.48f,u,true);art.coord(c,p,Integer.toString(i+1),getWidth()-inset()*.48f,a,u,false);}
    int landing=g.path==null?60:g.path[Math.min(g.shown,g.steps)];
    float elapsed=settleStart==0?1:Math.min(1,(SystemClock.uptimeMillis()-settleStart)/1200f);
    for(int t=0;t<121;t++){float x=xx(t),y=yy(t);long o=g.odds[t];int color=g.mode()==Game.Mode.CLOSEST?0xff34604d:o==0?0xff4e5350:o<3000?0xff277043:o<7500?0xff245c93:o<15000?0xff794783:o<50000?0xff963e47:0xffa47625;RoyalSkin.tile(c,p,x,y,u,color,-1,false);int owner=g.owner(t);if(owner>=0){ink(COLORS[owner]);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(u*.07f);c.drawRect(x-u*.43f,y-u*.43f,x+u*.43f,y+u*.43f,p);p.setStyle(Paint.Style.FILL);text(c,"P"+(owner+1),x,y-u*.20f,u*.22f,CREAM);}

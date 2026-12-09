@@ -1,4 +1,4 @@
-# 운명의 도약 v0.6.3 — creator title bubble
+# 운명의 도약 v0.6.4 — board pinch zoom
 Free local virtual-point game. No payments, accounts, network, cash or rewards.
 - Actual approved reference artwork is stored in royal-art.zip (41 independent files). Home/headers, buttons, avatars, tiles, chip faces, footer ornaments are raster assets extracted from the approved reference. SVG/vector settings and action resources remain for functional controls; reference illustration is intentionally not reduced to flat SVG.
 - Main gameplay board and balances are live views, not screenshots. All tap locations, selected chips, turns, outcomes, ledger and assets remain dynamic. Tile motifs are decorative.
@@ -39,3 +39,6 @@ Free local virtual-point game. No payments, accounts, network, cash or rewards.
 
 ## v0.6.3
 - Title frog alternates accepted touch bubbles between `개굴!` and `준영 제작!`. Existing idle bubble, chip toss, animation and chatter settings retained.
+
+## v0.6.4
+- Shared board viewport for all eight live gameplay modes: focus-centered 1–3× pinch zoom, bounded one-finger pan at zoom, inverse-transformed tile taps, reset button. Pinch/pan cannot trigger tile selection. At 1× normal parent scrolling remains. No game rules, scoring or saved data changes. Viewport geometry regression test; physical gesture acceptance pending.
