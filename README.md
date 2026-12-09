@@ -1,10 +1,12 @@
-# frogs-fate | 운명의 도약
-v0.1.0 — Android 네이티브 초기 구현. 1~4인 한 기기 순차 플레이. 모든 코인은 무료이며 현금·상품 가치, 결제, 환전, 송금 기능이 없다.
+# 운명의 도약 · FROG'S FATE
+v0.2.0 — offline Android board game. All chips are free, non-redeemable virtual game points. No account, network, purchases or cash-out.
 
-## 빌드
-JDK 17, Android SDK 35, Gradle 8.9. Android Studio 또는 gradle :app:assembleDebug.
-GitHub Actions에서 엔진 테스트 후 debug APK artifact 생성.
-로컬 규칙 검증: bash tests/run.sh.
-
-## 범위 및 제한
-11×11 격자, 16~20회 이동, 외곽 포함 정지 20%, 링/색상/특수 구역, 참가자별 선택 비공개, 풀 분배 및 이월, 중앙 보너스, 저장/재개. 초기 1000C, 일일 300C, 단말 세션 기준. 색상은 시계방향 적/청/황/녹, 특수 타일 제외. 1인용 하우스 시드 미구현, 중앙 보너스 자동 보충 없음. 장기 통계 및 재생 메뉴 미구현. Android 빌드 및 실기기 검증 전 단계.
+- Single: independent persistent ledger, resumes until player bankruptcy or frog unable to pay.
+- Multi: 2–4 local players, sequential turns, explicit start after all finish; new game resets multi only.
+- Common defaults: 10,000C per player, 11×11, 16–20 hops, 1 s per hop, stay 20%.
+- Exact finite-state distribution by dynamic programming; payout includes stake, rounded down to 2 decimal places. Single margin 4%, multi 6%. Frog initial bankroll 20× single / 12× combined multi stakes. These are proposed gameplay defaults, not empirically optimized.
+- Accept bets only when every possible outcome can be fully paid. Optional liability cap (default 3%/8%) is relaxed for a minimum 1C bet if needed; never above available assets. No mid-round odds or outcome changes.
+- Explicit tile stacks, player colors, undo/withdraw current turn, frog eating animation and payout animation. Original SVG source and Android vector equivalents; illustrative concept art is not a pixel-exact UI asset.
+- Single/multi settings apply to next new session, common animation speed applies immediately. Save each accepted state using AtomicFile; no old v0.1.0 migration because the economic rules differ.
+- Build: JDK 17, Gradle 8.9, SDK 35. Run bash tests/run.sh then gradle :app:assembleDebug. Android Actions artifact frogs-fate-debug-apk.
+- Actual Android build and device visual acceptance must be checked separately. No claim of tested frame rate or completed APK until CI passes.

@@ -1,1 +1,1 @@
-PASS: 301054 assertions
+v0.2.0: engine tests configured; CI execution pending. No inherited v0.1 test count claimed.

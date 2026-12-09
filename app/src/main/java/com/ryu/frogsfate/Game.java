@@ -1,77 +1,99 @@
 package com.ryu.frogsfate;
-
 import java.io.Serializable;
 import java.util.*;
+import java.math.BigInteger;
 
-/** Local, non-redeemable virtual points only. All decisions are locked before drawing. */
 public final class Game implements Serializable {
-    private static final long serialVersionUID = 1L;
-    public static final int RING=0, COLOR=1, SPECIAL=2;
-    public static final String[][] LABELS={{"0","1","2","3","4","5"},{"화염","심연","황혼","초원"},{"심판선","균열선","백색 중심"}};
-    public static final long INITIAL=1000, DAILY=300;
-    public enum Phase { BETTING, RUNNING, FINISHED }
-    public static final class Cell implements Serializable {
-        private static final long serialVersionUID=1L;
-        public final int x,y;
-        public Cell(int x,int y){if(Math.abs(x)>5||Math.abs(y)>5)throw new IllegalArgumentException();this.x=x;this.y=y;}
-        public int ring(){return Math.max(Math.abs(x),Math.abs(y));}
-        public int special(){return x==0&&y==0?2:x==0||y==0?0:Math.abs(x)==Math.abs(y)?1:-1;}
-        public int color(){return special()>=0?-1:x>0?(y<0?0:1):(y>0?2:3);}
-        public int value(int category){return category==RING?ring():category==COLOR?color():special();}
-    }
-    public static final class Player implements Serializable {
-        private static final long serialVersionUID=1L;
-        public final String name;
-        public long balance=INITIAL, payout, stake;
-        public String lastClaim="";
-        public final int[] picks={-1,-1,-1};
-        public final long[] amounts={0,0,0};
-        Player(String name){this.name=name;}
-    }
-    public final Player[] players;
-    public final long[] carry={0,0,0};
-    public long jackpot=200, house=0;
-    public int round=1, first=0, completed=0, steps;
-    public Phase phase=Phase.BETTING;
-    public Cell[] path;
-    public int shown=0;
-    public Game(String[] names,Random random){if(names.length<1||names.length>4)throw new IllegalArgumentException(); players=new Player[names.length];for(int i=0;i<names.length;i++)players[i]=new Player(names[i]);steps=16+random.nextInt(5);}
-    public int active(){return (first+completed)%players.length;}
-    public static Cell step(Cell c,Random random){
-        if(random.nextInt(5)==0)return new Cell(c.x,c.y);
-        ArrayList<Cell> possible=new ArrayList<>(4);
-        if(c.x<5)possible.add(new Cell(c.x+1,c.y));if(c.x>-5)possible.add(new Cell(c.x-1,c.y));
-        if(c.y<5)possible.add(new Cell(c.x,c.y+1));if(c.y>-5)possible.add(new Cell(c.x,c.y-1));
-        return possible.get(random.nextInt(possible.size()));
-    }
-    public void confirm(int[] picks,long[] amounts,Random random){
-        if(phase!=Phase.BETTING||picks.length!=3||amounts.length!=3)throw new IllegalStateException();
-        Player p=players[active()]; long total=0;
-        for(int i=0;i<3;i++){if(amounts[i]<0||amounts[i]>p.balance||picks[i]<-1||picks[i]>=LABELS[i].length||(picks[i]==-1)!=(amounts[i]==0))throw new IllegalArgumentException("Invalid choice");total=Math.addExact(total,amounts[i]);}
-        if(total>p.balance)throw new IllegalArgumentException("Insufficient points");
-        System.arraycopy(picks,0,p.picks,0,3);System.arraycopy(amounts,0,p.amounts,0,3);p.balance-=total;p.stake=total;p.payout=0;
-        if(++completed==players.length){path=new Cell[steps+1];path[0]=new Cell(0,0);for(int i=1;i<path.length;i++)path[i]=step(path[i-1],random);shown=0;phase=Phase.RUNNING;}
-    }
-    public void advance(){if(phase!=Phase.RUNNING)return;if(shown<steps)shown++;if(shown==steps)settle();}
-    private void settle(){
-        Cell end=path[steps];
-        for(int k=0;k<3;k++){
-            long total=0, winning=0;int result=end.value(k);
-            for(Player p:players){total+=p.amounts[k];if(result>=0&&p.picks[k]==result)winning+=p.amounts[k];}
-            long pool=total*93/100+carry[k], add=total*2/100;
-            jackpot+=add;house+=total-total*93/100-add;
-            if(winning==0){carry[k]=pool;continue;}
-            carry[k]=0;long paid=0;
-            for(Player p:players)if(p.picks[k]==result&&p.amounts[k]>0){long award=proportion(pool,p.amounts[k],winning);pay(p,award);paid+=award;}
-            house+=pool-paid;
-        }
-        if(end.special()==2){long winning=0;for(Player p:players)if(p.picks[SPECIAL]==2)winning+=p.amounts[SPECIAL];
-            if(winning>0){long pool=Math.min(1000,jackpot*70/100),paid=0;for(Player p:players)if(p.picks[SPECIAL]==2){long award=proportion(pool,p.amounts[SPECIAL],winning);pay(p,award);paid+=award;}jackpot-=paid;}
-        }
-        phase=Phase.FINISHED;
-    }
-    private static long proportion(long pool,long amount,long total){return java.math.BigInteger.valueOf(pool).multiply(java.math.BigInteger.valueOf(amount)).divide(java.math.BigInteger.valueOf(total)).longValueExact();}
-    private static void pay(Player p,long amount){p.balance+=amount;p.payout+=amount;}
-    public void next(Random random){if(phase!=Phase.FINISHED)throw new IllegalStateException();round++;first=(first+1)%players.length;completed=0;shown=0;steps=16+random.nextInt(5);path=null;phase=Phase.BETTING;for(Player p:players){Arrays.fill(p.picks,-1);Arrays.fill(p.amounts,0);p.stake=p.payout=0;}}
-    public boolean claim(int player,String date){if(phase!=Phase.BETTING||completed!=0)return false;Player p=players[player];if(date.compareTo(p.lastClaim)<=0)return false;p.lastClaim=date;p.balance+=DAILY;return true;}
+ private static final long serialVersionUID=2L;
+ public static final int N=11, CELLS=121, CENTER=60;
+ public static final long SCALE=100;
+ public enum Phase { BETTING, READY, RUNNING, FINISHED, ENDED }
+ public static final class Rules implements Serializable {
+  private static final long serialVersionUID=2L;
+  public long initial=10000;
+  public int min=16,max=20,stay=20,margin=4,multiple=20,cap=3;
+  public Rules copy(){Rules r=new Rules();r.initial=initial;r.min=min;r.max=max;r.stay=stay;r.margin=margin;r.multiple=multiple;r.cap=cap;return r;}
+  public void validate(){if(initial<1||initial>10000000||min<10||max>100||min>max||stay<0||stay>50||margin<0||margin>20||multiple<1||multiple>100||cap<1||cap>100)throw new IllegalArgumentException("설정 범위 확인");}
+ }
+ public static final class Player implements Serializable {
+  private static final long serialVersionUID=2L;
+  public final String name;
+  public long balance,payout,stake;
+  public final long[] bets=new long[CELLS];
+  public final int[] chips=new int[CELLS];
+  Player(String n,long init){name=n;balance=init;}
+ }
+ static final class Bet implements Serializable {
+  private static final long serialVersionUID=2L;
+  final int tile;final long amount;
+  Bet(int t,long a){tile=t;amount=a;}
+ }
+ public static final class Record implements Serializable {
+  private static final long serialVersionUID=2L;
+  public final int round,steps,tile; public final long frog; public final long[] balances,stakes,payouts; public final int[] path;
+  Record(Game g){round=g.round;steps=g.steps;tile=g.path[steps];frog=g.frog;path=g.path.clone();int n=g.players.length;balances=new long[n];stakes=new long[n];payouts=new long[n];for(int i=0;i<n;i++){balances[i]=g.players[i].balance;stakes[i]=g.players[i].stake;payouts[i]=g.players[i].payout;}}
+ }
+ public final boolean single;
+ public final Rules rules;
+ public final Player[] players;
+ public final long totalInitial,initialFrog;
+ public long frog;
+ public int round=1,first=0,turn=0,completed=0,steps,shown=0;
+ public int[] path;
+ public double[] probs;
+ public long[] odds;
+ public Phase phase=Phase.BETTING;
+ public final ArrayList<Record> history=new ArrayList<>();
+ private final ArrayList<Bet> undo=new ArrayList<>();
+ public String endReason="";
+ public Game(String[] names,Rules r,Random random){
+  if(names.length<1||names.length>4)throw new IllegalArgumentException();
+  rules=r.copy();rules.validate();single=names.length==1;
+  players=new Player[names.length];for(int i=0;i<names.length;i++)players[i]=new Player(names[i],rules.initial);
+  initialFrog=rules.initial*names.length*rules.multiple;frog=initialFrog;totalInitial=frog+rules.initial*names.length;prepare(random);
+ }
+ public static int[] neighbors(int t){int x=t%N,y=t/N;int[] a=new int[4];int n=0;if(x>0)a[n++]=t-1;if(x<N-1)a[n++]=t+1;if(y>0)a[n++]=t-N;if(y<N-1)a[n++]=t+N;return Arrays.copyOf(a,n);}
+ public static double[] distribution(int n,int stay){
+  double[] p=new double[CELLS];p[CENTER]=1;
+  for(int s=0;s<n;s++){double[] q=new double[CELLS];for(int t=0;t<CELLS;t++){int[] nb=neighbors(t);q[t]+=p[t]*stay/100.0;double w=p[t]*(100-stay)/100.0/nb.length;for(int v:nb)q[v]+=w;}p=q;}return p;
+ }
+ public static int step(int t,int stay,Random r){if(r.nextInt(100)<stay)return t;int[] nb=neighbors(t);return nb[r.nextInt(nb.length)];}
+ public static long multiply(long stake,long odds){return BigInteger.valueOf(stake).multiply(BigInteger.valueOf(odds)).divide(BigInteger.valueOf(SCALE)).longValueExact();}
+ private void prepare(Random r){
+  steps=rules.min+r.nextInt(rules.max-rules.min+1);probs=distribution(steps,rules.stay);odds=new long[CELLS];
+  for(int t=0;t<CELLS;t++)odds[t]=probs[t]>0?(long)Math.floor((100-rules.margin)/probs[t]):0;
+  path=null;shown=0;completed=0;undo.clear();turn=first;phase=Phase.BETTING;
+  for(Player p:players){Arrays.fill(p.bets,0);Arrays.fill(p.chips,0);p.stake=p.payout=0;}
+  if(!hasPlayers()){end("플레이어 파산");return;}
+  if(!canPayMinimum()){end("개구리 지급 능력 소진");return;}
+  skipBroke();
+ }
+ private boolean hasPlayers(){for(Player p:players)if(p.balance>0)return true;return false;}
+ private boolean canPayMinimum(){for(long o:odds)if(o>0&&multiply(1,o)-1<=frog)return true;return false;}
+ private void end(String s){phase=Phase.ENDED;endReason=s;}
+ public long totalBet(){long v=0;for(Player p:players)v+=p.stake;return v;}
+ public long liability(int t){long v=0;for(Player p:players)v+=multiply(p.bets[t],odds[t]);return v;}
+ public long capAmount(){long min=Long.MAX_VALUE;for(long o:odds)if(o>0)min=Math.min(min,multiply(1,o)-1);return Math.min(frog,Math.max(frog*rules.cap/100,min));}
+ public boolean canPlace(int t,long amount){
+  if(phase!=Phase.BETTING||t<0||t>=CELLS||amount<1||amount>players[turn].balance||odds[t]==0)return false;
+  Player p=players[turn];long payout=liability(t)-multiply(p.bets[t],odds[t])+multiply(p.bets[t]+amount,odds[t]);
+  long net=payout-totalBet()-amount;
+  return net<=frog&&net<=capAmount();
+ }
+ public boolean place(int t,long amount){if(!canPlace(t,amount))return false;Player p=players[turn];p.balance-=amount;p.stake+=amount;p.bets[t]+=amount;p.chips[t]++;undo.add(new Bet(t,amount));return true;}
+ // Removing a stake can reduce coverage for another tile; check every outstanding liability before removing.
+ public boolean undo(){if(phase!=Phase.BETTING||undo.isEmpty())return false;Bet b=undo.get(undo.size()-1);Player p=players[turn];p.balance+=b.amount;p.stake-=b.amount;p.bets[b.tile]-=b.amount;p.chips[b.tile]--;
+  boolean ok=true;for(int t=0;t<CELLS;t++)if(liability(t)>frog+totalBet()){ok=false;break;}
+  if(!ok){p.balance-=b.amount;p.stake+=b.amount;p.bets[b.tile]+=b.amount;p.chips[b.tile]++;return false;}
+  undo.remove(undo.size()-1);return true;
+ }
+ public void clear(){while(undo()){}}
+ private void skipBroke(){while(completed<players.length&&players[turn].balance==0&&players[turn].stake==0){completed++;turn=(first+completed)%players.length;}if(completed==players.length)phase=Phase.READY;}
+ public void finishTurn(){if(phase!=Phase.BETTING)return;undo.clear();completed++;turn=(first+completed)%players.length;skipBroke();}
+ public boolean start(Random r){if(phase!=Phase.READY||totalBet()==0)return false;for(int t=0;t<CELLS;t++)if(liability(t)>frog+totalBet())throw new IllegalStateException("Coverage");path=new int[steps+1];path[0]=CENTER;for(int i=1;i<path.length;i++)path[i]=step(path[i-1],rules.stay,r);shown=0;phase=Phase.RUNNING;return true;}
+ public void reopen(){if(phase==Phase.READY&&totalBet()==0){completed=0;turn=first;phase=Phase.BETTING;skipBroke();}}
+ public void advance(){if(phase!=Phase.RUNNING)return;if(++shown>=steps)settle();}
+ private void settle(){int t=path[steps];frog+=totalBet();for(Player p:players){p.payout=multiply(p.bets[t],odds[t]);p.balance+=p.payout;frog-=p.payout;}phase=Phase.FINISHED;if(frog<0||wealth()!=totalInitial)throw new IllegalStateException("Ledger");history.add(new Record(this));}
+ public long wealth(){long w=frog;for(Player p:players)w+=p.balance;if(phase==Phase.BETTING||phase==Phase.READY||phase==Phase.RUNNING)w+=totalBet();return w;}
+ public void next(Random r){if(phase!=Phase.FINISHED)return;round++;first=(first+1)%players.length;prepare(r);}
 }

@@ -1,11 +1,15 @@
 package com.ryu.frogsfate;
 import java.util.*;
+import java.io.*;
 public class GameTest {
- static int checks=0; static void check(boolean b,String m){checks++;if(!b)throw new AssertionError(m);}
- public static void main(String[] args){Random rng=new Random(5);int[] rings=new int[6];int[] colors=new int[4];int[] sp=new int[3];for(int y=-5;y<=5;y++)for(int x=-5;x<=5;x++){Game.Cell c=new Game.Cell(x,y);rings[c.ring()]++;if(c.color()>=0)colors[c.color()]++;if(c.special()>=0)sp[c.special()]++;}
- check(Arrays.equals(rings,new int[]{1,8,16,24,32,40}),"ring counts");check(Arrays.equals(colors,new int[]{20,20,20,20}),"colors");check(Arrays.equals(sp,new int[]{20,20,1}),"special");
- for(Game.Cell c:new Game.Cell[]{new Game.Cell(0,0),new Game.Cell(5,0),new Game.Cell(5,5)}){int stay=0;for(int i=0;i<100000;i++){Game.Cell q=Game.step(c,rng);if(q.x==c.x&&q.y==c.y)stay++;check(Math.abs(q.x-c.x)+Math.abs(q.y-c.y)<=1,"movement");}check(Math.abs(stay/100000.0-.2)<.006,"stay probability");}
- for(int n=1;n<=4;n++){String[] names=new String[n];Arrays.fill(names,"P");Game g=new Game(names,rng);for(int r=0;r<40;r++){long initial=wealth(g);for(int i=0;i<n;i++){check(g.active()==(g.first+i)%n,"turn");long bet=Math.min(10,g.players[g.active()].balance);g.confirm(new int[]{bet==0?-1:2,-1,-1},new long[]{bet,0,0},rng);}check(g.phase==Game.Phase.RUNNING,"locked");for(int i=0;i<g.steps;i++)g.advance();check(g.phase==Game.Phase.FINISHED,"finish");check(wealth(g)==initial,"conservation");long w=wealth(g);g.advance();check(w==wealth(g),"no duplicate settle");g.next(rng);}check(g.claim(0,"2026-12-09"),"claim");check(!g.claim(0,"2026-12-09"),"no duplicate claim");}
- System.out.println("PASS: "+checks+" assertions");}
- static long wealth(Game g){long w=g.house+g.jackpot;for(long c:g.carry)w+=c;for(Game.Player p:g.players)w+=p.balance;return w;}
+ static int checks=0;static void ck(boolean b){checks++;if(!b)throw new AssertionError("check "+checks);}
+ public static void main(String[] args)throws Exception{
+  Random r=new Random(27);
+  for(int n=16;n<=20;n++){double[] p=Game.distribution(n,20);ck(Math.abs(Arrays.stream(p).sum()-1)<1e-12);for(int i=0;i<121;i++){ck(p[i]>0);ck(Math.abs(p[i]-p[120-i])<1e-12);}}
+  for(int t:new int[]{0,5,60}){int stay=0;for(int i=0;i<100000;i++){int q=Game.step(t,20,r);if(q==t)stay++;else ck(Math.abs(q%11-t%11)+Math.abs(q/11-t/11)==1);}ck(Math.abs(stay/100000.0-.2)<.006);}
+  for(int n=1;n<=4;n++){String[] names=new String[n];Arrays.fill(names,"P");Game.Rules rules=new Game.Rules();rules.cap=100;Game g=new Game(names,rules,r);
+   for(int k=0;k<200&&g.phase!=Game.Phase.ENDED;k++){ck(g.wealth()==g.totalInitial);while(g.phase==Game.Phase.BETTING){int t=Game.CENTER; if(g.place(t,1)){ck(g.undo());ck(g.place(t,1));}for(int j=0;j<8;j++)g.place(r.nextInt(121),1+r.nextInt(20));g.finishTurn();}if(!g.start(r)){g.reopen();break;}ByteArrayOutputStream b=new ByteArrayOutputStream();new ObjectOutputStream(b).writeObject(g);Game restored=(Game)new ObjectInputStream(new ByteArrayInputStream(b.toByteArray())).readObject();ck(Arrays.equals(g.path,restored.path));g=restored;while(g.phase==Game.Phase.RUNNING)g.advance();ck(g.wealth()==g.totalInitial);ck(g.frog>=0);ck(g.history.size()==k+1);long w=g.wealth();g.advance();ck(g.wealth()==w);g.next(r);}
+  }
+  System.out.println("PASS: "+checks+" assertions");
+ }
 }

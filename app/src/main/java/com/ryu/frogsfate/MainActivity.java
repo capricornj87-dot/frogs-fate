@@ -1,77 +1,124 @@
 package com.ryu.frogsfate;
-
 import android.app.*;
 import android.os.*;
 import android.content.*;
 import android.graphics.*;
-import android.graphics.drawable.Drawable;
+import android.graphics.drawable.*;
 import android.view.*;
 import android.widget.*;
+import android.util.AtomicFile;
 import java.io.*;
 import java.security.SecureRandom;
-import java.text.SimpleDateFormat;
 import java.util.*;
 
 public final class MainActivity extends Activity {
-    private final SecureRandom random=new SecureRandom();
-    private final Handler handler=new Handler(Looper.getMainLooper());
-    private Game game; private LinearLayout root, panel; private TextView status;
-    private Board board; private long hopStart; private boolean resumed;
-    private static final int BG=0xff101d22, INK=0xffeaf3eb, MUTED=0xffa9beb8;
-    private final Runnable ticker=new Runnable(){public void run(){
-        if(!resumed||game==null||game.phase!=Game.Phase.RUNNING)return;
-        long elapsed=SystemClock.uptimeMillis()-hopStart;
-        if(elapsed>=1000){game.advance();save();hopStart=SystemClock.uptimeMillis();if(game.phase==Game.Phase.FINISHED){render();return;}updateStatus();}
-        board.invalidate();handler.postDelayed(this,16);
-    }};
-    @Override public void onCreate(Bundle state){super.onCreate(state);game=load();render();}
-    @Override public void onResume(){super.onResume();resumed=true;startTicker();}
-    @Override public void onPause(){resumed=false;handler.removeCallbacks(ticker);save();super.onPause();}
-    private void startTicker(){handler.removeCallbacks(ticker);if(resumed&&game!=null&&game.phase==Game.Phase.RUNNING){hopStart=SystemClock.uptimeMillis();handler.post(ticker);}}
-    private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
-    private TextView text(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(INK);t.setPadding(dp(3),dp(6),dp(3),dp(6));return t;}
-    private Button button(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setAllCaps(false);b.setOnClickListener(v->r.run());return b;}
-    private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);return l;}
-    private void base(){ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(BG);root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(12),dp(12),dp(12),dp(20));scroll.addView(root);setContentView(scroll);
-        if(Build.VERSION.SDK_INT>=35)scroll.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars());v.setPadding(i.left,i.top,i.right,i.bottom);return insets;});
-        TextView title=text("운명의 도약  /  FROG'S FATE",22);title.setTypeface(null,Typeface.BOLD);root.addView(title);}
-    private void render(){handler.removeCallbacks(ticker);base();if(game==null){setup();return;}
-        status=text("",15);root.addView(status);updateStatus();
-        board=new Board(this);root.addView(board,new LinearLayout.LayoutParams(-1,-2));
-        panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);root.addView(panel);
-        if(game.phase==Game.Phase.BETTING){betting();}else if(game.phase==Game.Phase.RUNNING){panel.addView(text("도약 중 · 모든 선택이 확정되었습니다.",15));startTicker();}else{results();}
-        root.addView(button("게임 규칙",()->new AlertDialog.Builder(this).setTitle("게임 규칙").setMessage("중앙에서 16~20회 도약합니다. 링, 색상, 특수구역마다 한 가지를 선택할 수 있습니다. 검은 십자는 심판선, 보라 대각선은 균열선, 흰색 중앙은 백색 중심입니다. 특수 타일은 색상에 포함되지 않습니다. 각 분류의 점수는 적중자가 나누며 적중자가 없으면 이월합니다. 모든 코인은 무료이며 현금 가치가 없습니다.").setPositiveButton("닫기",null).show()));
-        if(game.phase!=Game.Phase.RUNNING)root.addView(button("새 게임",()->new AlertDialog.Builder(this).setMessage("현재 참가자와 기록을 초기화할까요?").setNegativeButton("취소",null).setPositiveButton("초기화",(d,w)->{game=null;save();render();}).show()));
-    }
-    private void setup(){root.addView(text("한 대의 스마트폰으로 1~4명이 순서대로 플레이합니다.",16));
-        for(int n=1;n<=4;n++){final int count=n;root.addView(button(n+"인 게임",()->names(count)));}
-        root.addView(text("인터넷 불필요 · 무료 가상 코인 · 현금 환전 없음",13));}
-    private void names(int count){LinearLayout layout=new LinearLayout(this);layout.setOrientation(LinearLayout.VERTICAL);EditText[] fields=new EditText[count];for(int i=0;i<count;i++){fields[i]=new EditText(this);fields[i].setSingleLine(true);fields[i].setText("참가자 "+(i+1));layout.addView(fields[i]);}
-        new AlertDialog.Builder(this).setTitle("참가자 이름").setView(layout).setNegativeButton("취소",null).setPositiveButton("시작",(d,w)->{String[] names=new String[count];for(int i=0;i<count;i++){names[i]=fields[i].getText().toString().trim();if(names[i].isEmpty())names[i]="참가자 "+(i+1);}game=new Game(names,random);save();render();}).show();}
-    private void updateStatus(){if(status==null)return;status.setText("ROUND "+game.round+"   ·   도약 "+(game.phase==Game.Phase.RUNNING?game.shown+" / ":"")+game.steps+"회\n중앙 적중 보너스 풀 "+game.jackpot+" C");}
-    private void betting(){Game.Player p=game.players[game.active()];panel.addView(text(p.name+" 님의 차례   •   "+(game.completed+1)+" / "+game.players.length,20));panel.addView(text("보유 "+p.balance+" C",16));
-        if(game.completed==0){LinearLayout claims=row();for(int i=0;i<game.players.length;i++){final int idx=i;Button b=button(game.players[i].name+" 무료 충전",()->{String date=new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date());if(game.claim(idx,date)){save();render();}else Toast.makeText(this,"오늘은 이미 받았습니다.",Toast.LENGTH_SHORT).show();});claims.addView(b,new LinearLayout.LayoutParams(0,-2,1));}panel.addView(claims);}
-        Spinner[] select=new Spinner[3];EditText[] amount=new EditText[3];String[] titles={"링","색상","특수"};
-        for(int k=0;k<3;k++){panel.addView(text(titles[k]+"  ·  이월 "+game.carry[k]+" C",14));LinearLayout l=row();ArrayList<String> choices=new ArrayList<>();choices.add("선택 안 함");choices.addAll(Arrays.asList(Game.LABELS[k]));select[k]=new Spinner(this);select[k].setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,choices));l.addView(select[k],new LinearLayout.LayoutParams(0,dp(52),2));amount[k]=new EditText(this);amount[k].setSingleLine(true);amount[k].setInputType(2);amount[k].setHint("코인");l.addView(amount[k],new LinearLayout.LayoutParams(0,dp(52),1));panel.addView(l);}
-        panel.addView(button("선택 확정 / 다음 참가자",()->{try{int[] picks=new int[3];long[] a=new long[3];for(int k=0;k<3;k++){picks[k]=select[k].getSelectedItemPosition()-1;if(picks[k]>=0)a[k]=Long.parseLong(amount[k].getText().toString());else if(!amount[k].getText().toString().isEmpty()&&!amount[k].getText().toString().equals("0"))throw new IllegalArgumentException();}game.confirm(picks,a,random);save();render();}catch(RuntimeException e){Toast.makeText(this,"선택과 코인 수량을 확인하세요.",Toast.LENGTH_SHORT).show();}}));
-        panel.addView(button("이번 차례 건너뛰기",()->{game.confirm(new int[]{-1,-1,-1},new long[3],random);save();render();}));}
-    private void results(){Game.Cell end=game.path[game.steps];String color=end.color()<0?"해당 없음":Game.LABELS[1][end.color()];String special=end.special()<0?"해당 없음":Game.LABELS[2][end.special()];panel.addView(text("도착  ("+end.x+", "+end.y+")   ·   링 "+end.ring()+"\n"+color+" / "+special,18));for(Game.Player p:game.players){long net=p.payout-p.stake;panel.addView(text(p.name+"  ·  "+(net>=0?"+":"")+net+" C\n정산 "+p.payout+" C  /  잔액 "+p.balance+" C",16));}panel.addView(button("다음 경기",()->{game.next(random);save();render();}));}
-    private File data(){return new File(getFilesDir(),"session.bin");}
-    private void save(){File file=data(),temp=new File(getFilesDir(),"session.tmp");if(game==null){file.delete();temp.delete();return;}try(FileOutputStream fs=new FileOutputStream(temp);ObjectOutputStream o=new ObjectOutputStream(fs)){o.writeObject(game);o.flush();fs.getFD().sync();}catch(IOException e){return;}if(!temp.renameTo(file))android.util.Log.e("FrogsFate","Save rename failed");}
-    private Game load(){try(ObjectInputStream in=new ObjectInputStream(new FileInputStream(data()))){return (Game)in.readObject();}catch(Exception e){return null;}}
-    private final class Board extends View {
-        final Paint p=new Paint(3);final Drawable body=getDrawable(R.drawable.frog_body),legs=getDrawable(R.drawable.frog_legs);final int[] colors={0xff9b5146,0xff396b92,0xffae914a,0xff47795a};
-        Board(Context context){super(context);setContentDescription("11 곱하기 11 개구리 경기장");}
-        @Override protected void onMeasure(int w,int h){int width=MeasureSpec.getSize(w);setMeasuredDimension(width,width);}
-        private float x(float x,float cell){return (x+5.5f)*cell;}
-        @Override protected void onDraw(Canvas c){super.onDraw(c);float cell=getWidth()/11f;for(int y=-5;y<=5;y++)for(int x=-5;x<=5;x++){Game.Cell a=new Game.Cell(x,y);int sp=a.special();p.setColor(sp==2?0xffe5e9d9:sp==0?0xff293339:sp==1?0xff6c4e82:colors[a.color()]);float xx=(x+5)*cell,yy=(y+5)*cell;c.drawRoundRect(xx+1,yy+1,xx+cell-1,yy+cell-1,cell*.11f,cell*.11f,p);p.setColor(0x22ffffff);c.drawLine(xx+3,yy+3,xx+cell-3,yy+3,p);}
-            if(game.path!=null){p.setColor(0x99e2e7b7);p.setStrokeWidth(cell*.055f);for(int i=1;i<=game.shown;i++){Game.Cell a=game.path[i-1],b=game.path[i];c.drawLine(x(a.x,cell),x(a.y,cell),x(b.x,cell),x(b.y,cell),p);}}
-            float xx=0,yy=0,lift=0,squash=1,angle=0,stretch=1;
-            if(game.path!=null){Game.Cell a=game.path[game.shown];xx=a.x;yy=a.y;
-                if(game.phase==Game.Phase.RUNNING&&game.shown<game.steps){Game.Cell b=game.path[game.shown+1];float t=Math.min(1,(SystemClock.uptimeMillis()-hopStart)/1000f);float u=Math.max(0,Math.min(1,(t-.15f)/.68f));float ease=u*u*(3-2*u);xx=a.x+(b.x-a.x)*ease;yy=a.y+(b.y-a.y)*ease;lift=(float)Math.sin(Math.PI*u)*cell*.64f;squash=t<.15f?1-.24f*t/.15f:t>.83f?1-.22f*(float)Math.sin(Math.PI*(t-.83f)/.17f):1+.13f*(float)Math.sin(Math.PI*u);stretch=1+.2f*(float)Math.sin(Math.PI*u);if(a.x!=b.x||a.y!=b.y)angle=(float)Math.toDegrees(Math.atan2(b.y-a.y,b.x-a.x))+90;}}
-            float cx=x(xx,cell),cy=x(yy,cell);p.setColor(0x67000000);float shadow=cell*(.32f-.12f*lift/cell);c.drawOval(cx-shadow,cy+cell*.19f-shadow*.42f,cx+shadow,cy+cell*.19f+shadow*.42f,p);
-            if(game.phase==Game.Phase.FINISHED){p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(cell*.065f);p.setColor(0xffffe5a2);c.drawRect(cx-cell*.48f,cy-cell*.48f,cx+cell*.48f,cy+cell*.48f,p);p.setStyle(Paint.Style.FILL);}
-            c.save();c.translate(cx,cy-lift);c.rotate(angle);c.scale(1/squash,squash);int r=(int)(cell*.47f);legs.setBounds(-r,-r,(int)(r*stretch),(int)(r*stretch));legs.draw(c);body.setBounds(-r,-r,r,r);body.draw(c);c.restore();
-        }
-    }
+ static final int GOLD=0xffe9c46b, CREAM=0xffffefcb, BG=0xff062c28;
+ static final int[] COLORS={0xffb22f43,0xff2870ba,0xffd7a527,0xff7853b6};
+ static final long[] DENOMS={1,5,10,50,100,500,1000};
+ static final String[] LINES={"흠… 어느 쪽이지?","간다? 안 간다?","모자가 먼저 가겠군!","개굴! 잠깐만.","어이쿠, 발이 꼬였네.","이쪽? 아니, 잠깐!"};
+ final SecureRandom rng=new SecureRandom();
+ final Handler handler=new Handler(Looper.getMainLooper());
+ android.content.SharedPreferences pref;
+ Game g; boolean single=true,resumed=false; long denom=10,hopStart,settleStart; int focus=60; float facing=1;
+ LinearLayout root,players,tray; TextView status,turn,info; Board board;
+ Bitmap sprite;
+ final Runnable ticker=new Runnable(){public void run(){
+  if(!resumed||g==null||board==null)return;
+  if(g.phase==Game.Phase.RUNNING){long now=SystemClock.uptimeMillis();if(now-hopStart>=duration()){g.advance();if(!save()){toast("저장 실패: 진행 중지");return;}hopStart=now;if(g.phase==Game.Phase.FINISHED){settleStart=now;updateHud();}else updateHud();}board.invalidate();handler.postDelayed(this,16);}
+  else if(g.phase==Game.Phase.FINISHED&&settleStart>0&&SystemClock.uptimeMillis()-settleStart<1300){board.invalidate();handler.postDelayed(this,16);}
+  else if(g.phase==Game.Phase.FINISHED&&settleStart>0){settleStart=0;renderGame();}
+ }};
+ @Override public void onCreate(Bundle b){super.onCreate(b);pref=getSharedPreferences("settings_v2",0);sprite=BitmapFactory.decodeResource(getResources(),R.drawable.frog_hop_sprite);home();}
+ @Override protected void onResume(){super.onResume();resumed=true;if(g!=null&&board!=null&&g.phase==Game.Phase.RUNNING){hopStart=SystemClock.uptimeMillis();startTicker();}}
+ @Override protected void onPause(){resumed=false;handler.removeCallbacks(ticker);if(g!=null)save();super.onPause();}
+ int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+.5f);}
+ String money(long n){return String.format(Locale.US,"%,dC",n);}
+ void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
+ GradientDrawable frame(int color){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{color, dark(color)});d.setCornerRadius(dp(12));d.setStroke(dp(1.4f),GOLD);return d;}
+ int dark(int c){return Color.rgb(Color.red(c)*2/3,Color.green(c)*2/3,Color.blue(c)*2/3);}
+ TextView label(String s,int size){TextView t=new TextView(this);t.setText(s);t.setTextColor(CREAM);t.setTextSize(size);t.setGravity(Gravity.CENTER);t.setPadding(dp(4),dp(5),dp(4),dp(5));return t;}
+ LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER);return l;}
+ void base(){handler.removeCallbacks(ticker);board=null;ScrollView sv=new ScrollView(this);sv.setFillViewport(true);sv.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff124b3e,BG,0xff031b19}));root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(9),dp(7),dp(9),dp(12));sv.addView(root);setContentView(sv);if(Build.VERSION.SDK_INT>=35)sv.setOnApplyWindowInsetsListener((v,i)->{android.graphics.Insets b=i.getInsets(WindowInsets.Type.systemBars());v.setPadding(b.left,b.top,b.right,b.bottom);return i;});}
+ Button btn(String s,int color,Runnable f){Button b=new Button(this);b.setAllCaps(false);b.setText(s);b.setTextSize(15);b.setTextColor(CREAM);b.setBackground(frame(color));b.setMinHeight(dp(43));b.setMinimumHeight(dp(43));b.setPadding(dp(3),dp(4),dp(3),dp(4));b.setOnClickListener(v->f.run());return b;}
+ void add(LinearLayout l,View v){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,dp(3),0,dp(3));l.addView(v,p);}
+ void weighted(LinearLayout l,View v){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(dp(2),dp(2),dp(2),dp(2));l.addView(v,p);}
+ void header(String title,Runnable back,Runnable settings){LinearLayout r=row();Button b=btn("‹",0xff185649,back);r.addView(b,new LinearLayout.LayoutParams(dp(48),dp(46)));TextView t=label(title,21);t.setTypeface(null,1);t.setTextColor(GOLD);r.addView(t,new LinearLayout.LayoutParams(0,-2,1));if(settings!=null){ImageButton gear=new ImageButton(this);gear.setImageResource(R.drawable.icon_gear);gear.setScaleType(ImageView.ScaleType.FIT_CENTER);gear.setPadding(dp(9),dp(9),dp(9),dp(9));gear.setBackground(frame(0xff185649));gear.setContentDescription("모드 환경설정");gear.setOnClickListener(v->settings.run());r.addView(gear,new LinearLayout.LayoutParams(dp(48),dp(46)));}add(root,r);}
+ void home(){if(g!=null&&!save()){toast("저장 실패");return;}g=null;settleStart=0;base();TextView t=label("운명의 도약",35);t.setTypeface(null,1);t.setTextColor(GOLD);add(root,t);add(root,label("F R O G ' S   F A T E",15));ImageView hero=new ImageView(this);hero.setImageResource(R.drawable.frog_title);hero.setScaleType(ImageView.ScaleType.FIT_CENTER);root.addView(hero,new LinearLayout.LayoutParams(-1,dp(310)));add(root,btn("1인플레이",0xff962a37,()->enter(true)));add(root,btn("다인전",0xff215a93,()->enter(false)));add(root,btn("환경설정",0xff24634d,()->settings("common")));add(root,label("무료 가상 칩 · 현금 가치 없음  |  v0.2.0",12));}
+ AtomicFile file(){return new AtomicFile(new File(getFilesDir(),single?"single-v2.bin":"multi-v2.bin"));}
+ boolean save(){if(g==null)return true;AtomicFile f=file();FileOutputStream stream=null;try{stream=f.startWrite();ObjectOutputStream o=new ObjectOutputStream(stream);o.writeObject(g);o.flush();f.finishWrite(stream);return true;}catch(Exception e){if(stream!=null)f.failWrite(stream);return false;}}
+ Game load(){try(ObjectInputStream o=new ObjectInputStream(file().openRead())){return (Game)o.readObject();}catch(Exception e){return null;}}
+ Game.Rules rules(boolean s){String k=s?"s_":"m_";Game.Rules r=new Game.Rules();r.initial=pref.getLong(k+"initial",pref.getLong("initial",10000));r.min=pref.getInt("min",16);r.max=pref.getInt("max",20);r.stay=pref.getInt("stay",20);r.margin=pref.getInt(k+"margin",s?4:6);r.multiple=pref.getInt(k+"multiple",s?20:12);r.cap=pref.getInt(k+"cap",s?3:8);return r;}
+ void enter(boolean s){single=s;g=load();if(g==null){if(s)newGame(new String[]{"PLAYER"});else chooseCount();return;}if(s){renderGame();return;}new AlertDialog.Builder(this).setTitle("다인전").setItems(new String[]{"이어하기","새 게임"},(d,w)->{if(w==0)renderGame();else chooseCount();}).setOnCancelListener(d->home()).show();}
+ void chooseCount(){new AlertDialog.Builder(this).setTitle("참가 인원").setItems(new String[]{"2인","3인","4인"},(d,w)->names(w+2)).setOnCancelListener(d->home()).show();}
+ void names(int n){LinearLayout l=new LinearLayout(this);l.setOrientation(1);EditText[] e=new EditText[n];for(int i=0;i<n;i++){e[i]=new EditText(this);e[i].setSingleLine(true);e[i].setText("PLAYER "+(i+1));l.addView(e[i]);}new AlertDialog.Builder(this).setTitle("참가자 이름").setView(l).setNegativeButton("취소",(d,w)->home()).setPositiveButton("시작",(d,w)->{String[] a=new String[n];for(int i=0;i<n;i++){a[i]=e[i].getText().toString().trim();if(a[i].isEmpty())a[i]="PLAYER "+(i+1);}newGame(a);}).show();}
+ void newGame(String[] names){if(g!=null&&single&&g.phase!=Game.Phase.ENDED){renderGame();return;}if(g!=null){try(FileOutputStream f=new FileOutputStream(new File(getFilesDir(),(single?"single-":"multi-")+System.currentTimeMillis()+".archive"));ObjectOutputStream o=new ObjectOutputStream(f)){o.writeObject(g);}catch(Exception e){toast("기존 원장 보존 실패");return;}}g=new Game(names,rules(single),rng);if(!save())toast("저장 실패");focus=60;settleStart=0;renderGame();}
+ int speed(){return pref.getInt("speed",1000);}
+ boolean chatter(){return pref.getBoolean("chatter",true);}
+ boolean hesitate(){return pref.getBoolean("hesitate",true);}
+ boolean fake(){return hesitate()&&g!=null&&g.phase==Game.Phase.RUNNING&&g.shown>1&&(g.shown%5==3||g.shown==g.steps-1);}
+ long duration(){return speed()+(fake()?speed()*45/100:0);}
+ void startTicker(){handler.removeCallbacks(ticker);if(resumed)handler.post(ticker);}
+ void renderGame(){base();header(single?"1인플레이":"다인전",()->home(),()->settings(single?"s_":"m_"));status=label("",16);status.setBackground(frame(0xff114639));add(root,status);players=new LinearLayout(this);players.setOrientation(1);add(root,players);turn=label("",16);turn.setTypeface(null,1);add(root,turn);board=new Board(this);root.addView(board,new LinearLayout.LayoutParams(-1,-2));info=label("",12);add(root,info);
+ if(g.phase==Game.Phase.BETTING){tray=row();for(long v:DENOMS){final long a=v;Button b=btn(Long.toString(v),v==denom?0xff866124:0xff1b5145,()->{denom=a;renderGame();});weighted(tray,b);}add(root,tray);LinearLayout r=row();weighted(r,btn("실행취소",0xff852e36,()->{if(!g.undo())toast("회수할 칩이 없습니다.");changed();}));weighted(r,btn("전체회수",0xff245a86,()->{g.clear();changed();}));weighted(r,btn("턴 종료",0xff286849,()->{g.finishTurn();changed();renderGame();}));add(root,r);Button start=btn("모든 참가자 완료 후 게임 시작",0xff565c55,()->{});start.setEnabled(false);add(root,start);}
+ else if(g.phase==Game.Phase.READY){if(g.totalBet()==0)add(root,btn("다시 선택",0xff215a93,()->{g.reopen();changed();renderGame();}));else add(root,btn("게임 시작",0xff986719,()->{if(g.start(rng)){if(!save()){toast("저장 실패");return;}hopStart=SystemClock.uptimeMillis();renderGame();}}));}
+ else if(g.phase==Game.Phase.RUNNING){add(root,label("도약 진행 중 · 선택 잠금",15));hopStart=SystemClock.uptimeMillis();startTicker();}
+ else if(g.phase==Game.Phase.FINISHED){for(Game.Player p:g.players)add(root,label(p.name+"  "+(p.payout-p.stake>=0?"+":"")+money(p.payout-p.stake)+"   반환 "+money(p.payout),15));add(root,btn("다음 경기",0xff24634d,()->{g.next(rng);focus=60;changed();renderGame();}));}
+ else {add(root,label(g.endReason,24));add(root,btn("새 게임",0xff986719,()->{if(single)newGame(new String[]{"PLAYER"});else chooseCount();}));}
+ updateHud();}
+ void changed(){if(!save())toast("저장 실패");updateHud();if(board!=null)board.invalidate();}
+ void updateHud(){if(g==null||status==null)return;status.setText("개구리 자산  "+money(g.frog)+"  |  ROUND "+g.round+"\n도약 "+(g.phase==Game.Phase.RUNNING?g.shown+" / ":"")+g.steps+"회");players.removeAllViews();for(int i=0;i<g.players.length;i+=2){LinearLayout r=row();for(int j=i;j<Math.min(i+2,g.players.length);j++){Game.Player p=g.players[j];TextView v=label(p.name+"\n"+money(p.balance),14);v.setBackground(frame(COLORS[j]));weighted(r,v);}players.addView(r);}
+ turn.setText(g.phase==Game.Phase.BETTING?g.players[g.turn].name+" 차례  ·  배치 "+money(g.players[g.turn].stake):g.phase==Game.Phase.READY?"모든 선택 확정":g.phase==Game.Phase.RUNNING?"개구리 도약 중":g.phase==Game.Phase.ENDED?g.endReason:"정산 완료");
+ int t=focus;info.setText(String.format(Locale.US,"(%d,%d)  도착 %.3f%% · 반환 %.2f배\n전체 배치 %s",t%11+1,t/11+1,g.probs[t]*100,g.odds[t]/100.0,money(g.totalBet())));}
+ EditText number(LinearLayout l,String title,long value){l.addView(label(title,14));EditText e=new EditText(this);e.setSingleLine(true);e.setInputType(2);e.setText(Long.toString(value));l.addView(e);return e;}
+ int intVal(EditText e){return Integer.parseInt(e.getText().toString());}
+ void settings(String k){boolean common=k.equals("common");if(g!=null&&g.phase==Game.Phase.RUNNING){toast("도약이 끝난 뒤 설정할 수 있습니다.");return;}Game.Rules r=rules(k.equals("s_"));LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(dp(12),0,dp(12),0);ScrollView sv=new ScrollView(this);sv.addView(l);
+ EditText initial=number(l,"새 게임 초기 지급액",common?pref.getLong("initial",10000):r.initial);
+ EditText min=common?number(l,"최소 도약 (10~100)",r.min):null,max=common?number(l,"최대 도약 (10~100)",r.max):null,stay=common?number(l,"제자리 확률 % (0~50)",r.stay):null;
+ EditText speed=common?number(l,"도약 간격 ms (400~2000)",speed()):null;
+ EditText margin=!common?number(l,"마진 % (0~20)",r.margin):null,multiple=!common?number(l,"개구리 자산 배수 (1~100)",r.multiple):null,cap=!common?number(l,"최대 책임 % (1~100)",r.cap):null;
+ Switch speech=new Switch(this);speech.setText("개구리 말풍선");speech.setChecked(chatter());Switch fake=new Switch(this);fake.setText("머뭇거림 연출");fake.setChecked(hesitate());if(common){l.addView(speech);l.addView(fake);}
+ l.addView(label("자산·이동·배당 설정은 새 게임부터 적용됩니다. 진행 원장은 유지됩니다.",13));
+ AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle(common?"공통 환경설정":k.equals("s_")?"1인 전용 설정":"다인전 전용 설정").setView(sv).setNegativeButton("취소",null).setPositiveButton("저장",null);
+ if(!common&&!single)b.setNeutralButton("새 다인전",(d,w)->chooseCount());
+ AlertDialog dialog=b.create();dialog.setOnShowListener(d->dialog.getButton(-1).setOnClickListener(v->{try{r.initial=Long.parseLong(initial.getText().toString());android.content.SharedPreferences.Editor ed=pref.edit();if(common){r.min=intVal(min);r.max=intVal(max);r.stay=intVal(stay);int sp=intVal(speed);if(sp<400||sp>2000)throw new IllegalArgumentException();r.validate();ed.putLong("initial",r.initial).putInt("min",r.min).putInt("max",r.max).putInt("stay",r.stay).putInt("speed",sp).putBoolean("chatter",speech.isChecked()).putBoolean("hesitate",fake.isChecked());}else{r.margin=intVal(margin);r.multiple=intVal(multiple);r.cap=intVal(cap);r.validate();ed.putLong(k+"initial",r.initial).putInt(k+"margin",r.margin).putInt(k+"multiple",r.multiple).putInt(k+"cap",r.cap);}ed.commit();dialog.dismiss();}catch(Exception e){toast("설정 범위를 확인하세요.");}}));dialog.show();}
+ @Override public void onBackPressed(){if(g!=null)home();else super.onBackPressed();}
+ final class Board extends View {
+  final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);final Drawable body=getDrawable(R.drawable.frog_body),hat=getDrawable(R.drawable.frog_hat),legs=getDrawable(R.drawable.frog_legs);
+  Board(Context c){super(c);setContentDescription("11×11 경기장. 칩 선택 후 타일 터치");}
+  @Override protected void onMeasure(int w,int h){int a=MeasureSpec.getSize(w);setMeasuredDimension(a,a);}
+  float unit(){return (getWidth()-dp(8))/11f;}float xx(int t){return dp(4)+(t%11+.5f)*unit();}float yy(int t){return dp(4)+(t/11+.5f)*unit();}
+  @Override public boolean onTouchEvent(android.view.MotionEvent e){if(e.getAction()!=MotionEvent.ACTION_UP)return true;if(g.phase!=Game.Phase.BETTING)return true;int x=(int)Math.floor((e.getX()-dp(4))/unit()),y=(int)Math.floor((e.getY()-dp(4))/unit());if(x<0||x>=11||y<0||y>=11)return true;focus=y*11+x;if(!g.place(focus,denom))toast("잔액 또는 지급 한도를 확인하세요.");changed();performClick();return true;}
+  @Override public boolean performClick(){return super.performClick();}
+  void ink(int color){p.setColor(color);p.setStyle(Paint.Style.FILL);p.setShader(null);}
+  void text(Canvas c,String s,float x,float y,float size,int color){ink(color);p.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));p.setTextAlign(Paint.Align.CENTER);p.setTextSize(size);c.drawText(s,x,y,p);}
+  void stack(Canvas c,float x,float y,float u,int color,int count,long amount,int id,float alpha){int n=Math.min(5,count);float r=u*.19f;for(int i=0;i<n;i++){float a=y-i*u*.046f;ink(dark(color));p.setAlpha((int)(255*alpha));c.drawOval(x-r,a-r*.48f,x+r,a+r*.70f,p);ink(color);p.setAlpha((int)(255*alpha));c.drawOval(x-r,a-r*.61f,x+r,a+r*.47f,p);ink(GOLD);p.setAlpha((int)(255*alpha));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(u*.025f);c.drawOval(x-r*.80f,a-r*.48f,x+r*.80f,a+r*.36f,p);p.setStyle(Paint.Style.FILL);}text(c,""+(id+1),x,y-(n-1)*u*.046f+u*.04f,u*.14f,CREAM);}
+  @Override protected void onDraw(Canvas c){super.onDraw(c);float u=unit();ink(GOLD);c.drawRoundRect(0,0,getWidth(),getHeight(),dp(8),dp(8),p);ink(0xff173d34);c.drawRect(dp(3),dp(3),getWidth()-dp(3),getHeight()-dp(3),p);
+   int landing=g.path==null?60:g.path[Math.min(g.shown,g.steps)];
+   float elapsed=settleStart==0?1:Math.min(1,(SystemClock.uptimeMillis()-settleStart)/1200f);
+   for(int t=0;t<121;t++){float x=xx(t),y=yy(t);int col=t%11,row=t/11;int color=(col==5&&row==5)?0xffc6a35a:((col+row)%2==0?0xffb7c3a1:0xff729480);ink(color);c.drawRoundRect(x-u*.475f,y-u*.475f,x+u*.475f,y+u*.475f,u*.08f,u*.08f,p);
+    if(t==focus||((g.phase==Game.Phase.FINISHED||g.phase==Game.Phase.RUNNING)&&t==landing)){ink(GOLD);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(u*.055f);c.drawRect(x-u*.46f,y-u*.46f,x+u*.46f,y+u*.46f,p);p.setStyle(Paint.Style.FILL);}
+    boolean any=false;for(Game.Player a:g.players)if(a.bets[t]>0)any=true;
+    if(!any&&g.phase==Game.Phase.BETTING)text(c,g.odds[t]==0?"—":String.format(Locale.US,"%.0f×",g.odds[t]/100.0),x,y+u*.07f,u*.22f,0xff15372d);
+    for(int i=0;i<g.players.length;i++){Game.Player a=g.players[i];if(a.bets[t]<=0)continue;float sx=x+((i%2==0)?-.20f:.20f)*u,sy=y+((i/2==0)?-.09f:.27f)*u;
+      if(g.phase==Game.Phase.FINISHED&&settleStart>0){float f=elapsed*elapsed;if(t!=landing){sx+=(xx(landing)-sx)*f;sy+=(yy(landing)-sy)*f;}else{sy-=u*2*f;}stack(c,sx,sy,u,COLORS[i],a.chips[t],a.bets[t],i,1-elapsed);}
+      else if(g.phase!=Game.Phase.FINISHED&&g.phase!=Game.Phase.ENDED)stack(c,sx,sy,u,COLORS[i],a.chips[t],a.bets[t],i,g.phase==Game.Phase.RUNNING?.65f:1f);}
+   }
+   if(g.path!=null){ink(0x99f5e1a5);p.setStrokeWidth(u*.05f);for(int i=1;i<=g.shown;i++)c.drawLine(xx(g.path[i-1]),yy(g.path[i-1]),xx(g.path[i]),yy(g.path[i]),p);}
+   float x=xx(landing),y=yy(landing),lift=0,sq=1,air=0,hatTilt=0,legScale=1;boolean pause=false;
+   if(g.phase==Game.Phase.RUNNING&&g.shown<g.steps){float t=Math.min(1,(SystemClock.uptimeMillis()-hopStart)/(float)duration());float wind=fake()?.43f:.19f;pause=t<wind&&fake();
+     if(pause){sq=.85f+.1f*(float)Math.sin(t*34);hatTilt=5*(float)Math.sin(t*30);x+=u*.04f*(float)Math.sin(t*35);}
+     else if(t<wind){sq=1-.21f*t/wind;}
+     float z=Math.max(0,Math.min(1,(t-wind)/(.88f-wind)));air=z;float ease=z*z*(3-2*z);int dest=g.path[g.shown+1];x+=(xx(dest)-xx(landing))*ease;y+=(yy(dest)-yy(landing))*ease;lift=u*.72f*4*z*(1-z);if(dest%11!=landing%11&&z>0)facing=dest%11>landing%11?1:-1;
+     if(z>0&&z<1){sq=1+.13f*(float)Math.sin(z*Math.PI);legScale=1+.24f*(float)Math.sin(z*Math.PI);hatTilt=8*(float)Math.sin(z*Math.PI);}
+     if(t>.88f)sq=1-.20f*(float)Math.sin((t-.88f)/.12f*Math.PI);
+   }
+   ink(0x66000000);float shadow=u*(.34f-.13f*lift/u);c.drawOval(x-shadow,y+u*.20f-shadow*.36f,x+shadow,y+u*.20f+shadow*.36f,p);
+   c.save();c.translate(x,y-lift);c.scale(facing/sq,sq);
+   int r=(int)(u*.67f);if(sprite!=null&&air>0&&air<1){ink(0xffffffff);c.rotate(-7*(float)Math.sin(air*Math.PI));c.drawBitmap(sprite,null,new RectF(-r,-r*.9f,r,r*.77f),p);}
+   else {legs.setBounds((int)(-r*legScale),-r,(int)(r*legScale),r);legs.draw(c);body.setBounds(-r,-r,r,r);body.draw(c);c.save();c.rotate(hatTilt,0,-r*.3f);hat.setBounds(-r,-r,r,r);hat.draw(c);c.restore();}c.restore();
+   if(g.phase==Game.Phase.RUNNING&&chatter()&&(pause||(g.shown%5==2&&air<.32f))){String s=LINES[(g.shown/2)%LINES.length];bubble(c,s,x,y-lift-u*.8f,u);}
+   if(g.phase==Game.Phase.FINISHED&&settleStart>0){float f=(float)Math.sin(Math.PI*elapsed);ink(0xffd87591);p.setStrokeWidth(u*.09f);p.setStrokeCap(Paint.Cap.ROUND);c.drawLine(x,y-u*.13f,x+u*.46f*f,y-u*.45f*f,p);p.setStrokeCap(Paint.Cap.BUTT);bubble(c,"개굴!",x,y-u*.9f,u);}
+  }
+  void bubble(Canvas c,String s,float x,float y,float u){p.setTextSize(u*.31f);float w=p.measureText(s)+u*.38f;float bx=Math.max(w/2+dp(4),Math.min(getWidth()-w/2-dp(4),x));float by=Math.max(u*.65f,y);ink(0xffffefcf);c.drawRoundRect(bx-w/2,by-u*.53f,bx+w/2,by,u*.13f,u*.13f,p);text(c,s,bx,by-u*.15f,u*.31f,0xff183b2e);}
+ }
 }
