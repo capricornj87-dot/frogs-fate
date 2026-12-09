@@ -1,0 +1,6 @@
+package com.ryu.frogsfate;
+import java.util.*;
+public final class ArenaTest {
+ static void ok(boolean b,String s){if(!b)throw new AssertionError(s);}
+ public static void main(String[] args){ok(Arrays.equals(Arena.resolve(new int[]{0,2},new int[]{1,1}),new boolean[]{true,true}),"same destination");ok(Arrays.equals(Arena.resolve(new int[]{0,1,3},new int[]{1,2,2}),new boolean[]{true,true,true}),"cascade");ok(Arrays.equals(Arena.resolve(new int[]{0,1},new int[]{1,0}),new boolean[]{false,false}),"swap");for(Arena.Mode m:Arena.Mode.values())for(int seed=0;seed<100;seed++){Arena a=new Arena(m,new String[]{"A","B","C","D"},20,seed);int k=0;while(a.turn<a.count)ok(a.choose(k++),"pick");ok(a.start(),"start");while(!a.done()){if(a.tacticalWindow()){ok(a.tactic(-1),"pass");continue;}int[] old=a.pos.clone(),score=a.score.clone();ok(a.advance(),"advance");if(a.multiFrog()){Set<Integer> occupied=new HashSet<>();for(int i=0;i<a.count;i++){ok(occupied.add(a.pos[i]),"overlap");if(a.bounce[i])ok(a.pos[i]==old[i]&&a.score[i]==score[i],"collision returns no point");}}if(m==Arena.Mode.COINS)ok(Arrays.stream(a.score).sum()+a.remaining()==121,"coin conservation");}ok(a.history.size()==21,"history");ok(!a.advance(),"ended");}System.out.println("ArenaTest PASS: five modes, 500 simulations, collision and conservation");}
+}
