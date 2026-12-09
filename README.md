@@ -1,4 +1,4 @@
-# 운명의 도약 v0.5.6 — animated title and eight-mode guide
+# 운명의 도약 v0.5.7 — living title illustration
 Free local virtual-point game. No payments, accounts, network, cash or rewards.
 - Actual approved reference artwork is stored in royal-art.zip (41 independent files). Home/headers, buttons, avatars, tiles, chip faces, footer ornaments are raster assets extracted from the approved reference. SVG/vector settings and action resources remain for functional controls; reference illustration is intentionally not reduced to flat SVG.
 - Main gameplay board and balances are live views, not screenshots. All tap locations, selected chips, turns, outcomes, ledger and assets remain dynamic. Tile motifs are decorative.
@@ -16,3 +16,6 @@ Free local virtual-point game. No payments, accounts, network, cash or rewards.
 ## v0.5.6
 - TitleStage retains the approved static hero illustration and renders independent animated sprite hops, coin motion, glints, particles and occasional bubbles; tap interaction and motion toggle. Rendering pauses when hidden or unfocused. Original hero body is not independently rigged.
 - ModeGuide provides eight-mode descriptions, setup, flow, scoring and cautions from the current engines, accessible in home help, mode selection and in-game rules. No engine/save/audio changes.
+
+## v0.5.7
+- Builds on v0.5.6 TitleStage and preserves the eight-mode ModeGuide. Adds local mesh movement to the original hero: head, chest, hand and foot. Keeps lettering and image edges fixed. Glints follow actual source-art coordinates; raised hand tosses a separate spinning gold coin automatically and on tap. Existing foreground frog hops and optional bubbles retained. No audio, game or save changes. Mesh math regression test added; actual device visual and FPS review pending.
