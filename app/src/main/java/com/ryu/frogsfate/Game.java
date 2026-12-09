@@ -14,7 +14,7 @@ public final class Game implements Serializable {
  public static final long HIDDEN_MAX=50000;
  public int owner(int t){for(int i=0;i<players.length;i++)if(players[i].bets[t]>0)return i;return -1;}
  public static int distance2(int a,int b){int x=a%N-b%N,y=a/N-b/N;return x*x+y*y;}
- public enum Phase { BETTING, READY, RUNNING, FINISHED, ENDED }
+ public enum Phase { BETTING, READY, REVEALED, RUNNING, FINISHED, ENDED }
  public static final class Rules implements Serializable {
   private static final long serialVersionUID=2L;
   public long initial=10000;
@@ -111,7 +111,8 @@ public final class Game implements Serializable {
  public void clear(){while(undo()){}}
  private void skipBroke(){while(completed<players.length&&players[turn].balance==0&&players[turn].stake==0){completed++;turn=(first+completed)%players.length;}if(completed==players.length)phase=Phase.READY;}
  public void finishTurn(){if(phase!=Phase.BETTING||(mode()==Mode.CLOSEST&&players[turn].stake!=entry()))return;undo.clear();completed++;turn=(first+completed)%players.length;skipBroke();}
- public boolean start(Random r){if(phase!=Phase.READY||totalBet()==0)return false;if(mode()==Mode.CLASSIC)for(int t=0;t<CELLS;t++)if(liability(t)>frog+totalBet())throw new IllegalStateException("Coverage");
+ public boolean reveal(Random r){if(mode()!=Mode.HIDDEN||phase!=Phase.READY||!start(r))return false;phase=Phase.REVEALED;return true;}
+ public boolean start(Random r){if(phase==Phase.REVEALED){phase=Phase.RUNNING;return true;}if(phase!=Phase.READY||totalBet()==0)return false;if(mode()==Mode.CLASSIC)for(int t=0;t<CELLS;t++)if(liability(t)>frog+totalBet())throw new IllegalStateException("Coverage");
   int origin=mode()==Mode.HIDDEN?r.nextInt(CELLS):CENTER;
   if(mode()==Mode.HIDDEN){probs=distribution(steps,rules.stay,origin);for(int t=0;t<CELLS;t++)odds[t]=quote(probs[t]);}
   path=new int[steps+1];path[0]=origin;for(int i=1;i<path.length;i++)path[i]=step(path[i-1],rules.stay,r);shown=0;phase=Phase.RUNNING;return true;}
@@ -124,6 +125,6 @@ public final class Game implements Serializable {
    long pot=totalBet(),share=pot/winners,rem=pot%winners;
    for(int k=0;k<players.length;k++){int i=(first+k)%players.length;Player p=players[i];p.payout=distances[i]==best?share+(rem>0?1:0):0;if(distances[i]==best&&rem>0)rem--;p.balance+=p.payout;}
   }else{frog+=totalBet();for(Player p:players){p.payout=multiply(p.bets[t],odds[t]);if(mode()==Mode.HIDDEN)for(int k=0;k<CELLS;k++)if(probs[k]==0)p.payout+=p.bets[k];p.balance+=p.payout;frog-=p.payout;}}phase=Phase.FINISHED;if(frog<0||wealth()!=totalInitial)throw new IllegalStateException("Ledger");history.add(new Record(this));}
- public long wealth(){long w=frog;for(Player p:players)w+=p.balance;if(phase==Phase.BETTING||phase==Phase.READY||phase==Phase.RUNNING)w+=totalBet();return w;}
+ public long wealth(){long w=frog;for(Player p:players)w+=p.balance;if(phase==Phase.BETTING||phase==Phase.READY||phase==Phase.REVEALED||phase==Phase.RUNNING)w+=totalBet();return w;}
  public void next(Random r){if(phase!=Phase.FINISHED)return;round++;first=(first+1)%players.length;prepare(r);}
 }
