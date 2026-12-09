@@ -1,4 +1,4 @@
-# 운명의 도약 v0.3.0 — approved artwork renewal
+# 운명의 도약 v0.5.5 — Royal UI consistency
 Free local virtual-point game. No payments, accounts, network, cash or rewards.
 - Actual approved reference artwork is stored in royal-art.zip (41 independent files). Home/headers, buttons, avatars, tiles, chip faces, footer ornaments are raster assets extracted from the approved reference. SVG/vector settings and action resources remain for functional controls; reference illustration is intentionally not reduced to flat SVG.
 - Main gameplay board and balances are live views, not screenshots. All tap locations, selected chips, turns, outcomes, ledger and assets remain dynamic. Tile motifs are decorative.
@@ -6,3 +6,9 @@ Free local virtual-point game. No payments, accounts, network, cash or rewards.
 - Full themed settings screen with cream panels, live plus/minus and direct numeric fields, real switches, defaults restore and save. Active rules snapshot remains unchanged; next new game uses new defaults. Fixed 11×11 and 2–4 multi are preserved rather than presenting unsupported board sizes or five/six players shown in concept mockup. Autosave always on; explicit modal for changing session count retained.
 - Single/multi existing v2 ledger files and Game.java remain unchanged. Existing debug signing/install behavior depends on CI key.
 - Build: JDK17/SDK35/Gradle8.9; bash tests/run.sh; gradle :app:assembleDebug. CI validates archive hash, extracts actual images, runs engine tests, builds APK. Device UI/animation acceptance not yet performed.
+
+## v0.5.5 UI-only update
+- Shared RoyalUI button states, typography, spacing and framed scrollable dialogs for classic and arena modes.
+- Home uses seven live controls with equal margins; title illustration and original asset archive retained.
+- Arena participant selection, saved-game choice, name entry, rules, restart confirmation and report player filter no longer use stock gray lists.
+- No engine, scoring, saved-game format, audio or animation changes. Physical-device visual and keyboard acceptance remains required.
